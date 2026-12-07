@@ -1,0 +1,2939 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrewShift Monthly — Rekap Bulanan &amp; Gaji Barista</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FAF6F1',
+                            100: '#F3ECE1',
+                            200: '#E6DBC9',
+                            300: '#D6C6AC',
+                        },
+                        espresso: {
+                            950: '#1D130E',
+                            900: '#2C1E16',
+                            800: '#4A3222',
+                            700: '#5D402C',
+                            600: '#76533B',
+                        },
+                        crema: {
+                            50: '#FDF8F2',
+                            100: '#F8ECDD',
+                            200: '#EED4B5',
+                            400: '#DC9A52',
+                            500: '#C87D32',
+                            600: '#B06922',
+                            700: '#8E5218',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .matrix-scroll::-webkit-scrollbar {
+            height: 9px;
+            width: 9px;
+        }
+        .matrix-scroll::-webkit-scrollbar-track {
+            background: #F3ECE1;
+            border-radius: 9999px;
+        }
+        .matrix-scroll::-webkit-scrollbar-thumb {
+            background: #C87D32;
+            border-radius: 9999px;
+        }
+        .matrix-scroll::-webkit-scrollbar-thumb:hover {
+            background: #B06922;
+        }
+    </style>
+</head>
+<body class="bg-cream-50 text-espresso-900 antialiased min-h-screen flex flex-col selection:bg-crema-200 selection:text-espresso-950">
+
+    <!-- Top Header -->
+    <header class="bg-espresso-900 text-cream-50 border-b border-espresso-800 sticky top-0 z-30 shadow-md">
+        <div class="max-w-[1540px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5">
+            <!-- Brand Title -->
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-crema-500 to-crema-700 text-white flex items-center justify-center shadow-inner shrink-0">
+                    <i data-lucide="coffee" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">
+                            BrewShift Monthly — Rekap Bulanan Barista
+                        </h1>
+                        <span id="accessModeBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/30">
+                            <i data-lucide="lock" class="w-3 h-3"></i>
+                            <span>Mode Lihat (Staf)</span>
+                        </span>
+                    </div>
+                    <p class="text-xs text-cream-200/80 mt-0.5">
+                        5 Cabang • Rekap S, F, E, SK, I, A, O &amp; Pulling Shot • Kalkulasi Gaji &amp; Uang Makan Terpisah.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Month/Year Selector, Admin Toggle & Master Roster Button -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <div class="inline-flex items-center bg-espresso-800 border border-espresso-700 rounded-xl p-1 shadow-xs gap-0.5">
+                    <button type="button" onclick="changeMonth(-1)" title="Bulan Sebelumnya"
+                        class="p-1.5 rounded-lg text-cream-200 hover:text-white hover:bg-espresso-700 transition-colors cursor-pointer">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <select id="monthSelect" aria-label="Pilih Bulan"
+                        class="bg-transparent text-white text-xs sm:text-sm font-bold px-2 py-1 focus:outline-none cursor-pointer [&>option]:text-espresso-950">
+                    </select>
+                    <select id="yearSelect" aria-label="Pilih Tahun"
+                        class="bg-transparent text-crema-200 font-mono text-xs sm:text-sm font-bold px-2 py-1 focus:outline-none cursor-pointer [&>option]:text-espresso-950">
+                    </select>
+                    <button type="button" onclick="changeMonth(1)" title="Bulan Berikutnya"
+                        class="p-1.5 rounded-lg text-cream-200 hover:text-white hover:bg-espresso-700 transition-colors cursor-pointer">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <button type="button" id="adminAuthBtn" onclick="handleAdminAuthClick()"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-espresso-800 hover:bg-espresso-700 text-crema-200 border border-crema-500/40 shadow-xs transition-colors cursor-pointer">
+                    <i data-lucide="key-round" class="w-4 h-4 text-crema-400"></i>
+                    <span id="adminAuthBtnText">Login Admin</span>
+                </button>
+
+                <button type="button" id="masterRosterBtn" onclick="openRosterModal()"
+                    class="admin-only hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-crema-500 hover:bg-crema-600 text-white shadow-xs transition-colors cursor-pointer">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Master Roster (<span id="headerRosterCount" class="font-mono">0</span>)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Read-Only Banner for Non-Admin Users -->
+    <div id="readOnlyNoticeBanner" class="bg-amber-50 border-b border-amber-200 text-amber-950">
+        <div class="max-w-[1540px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+                <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                <span>
+                    Anda sedang dalam <strong>Mode Lihat (Staf)</strong>. Hanya <strong>Admin</strong> yang dapat mengubah kehadiran, pulling shot, gaji, atau roster barista.
+                </span>
+            </div>
+            <button type="button" onclick="openAdminLoginModal()"
+                class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-espresso-900 hover:bg-espresso-800 text-white font-bold transition-colors cursor-pointer">
+                <i data-lucide="unlock" class="w-3.5 h-3.5 text-crema-400"></i>
+                <span>Masuk sebagai Admin</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-[1540px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+        <!-- 5-Branch Selector & Outlet Info Bar -->
+        <section class="bg-white rounded-2xl p-4 border border-cream-200 shadow-xs space-y-3.5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-espresso-700 mr-1">Pilih Cabang:</span>
+                    <div id="branchTabsContainer" class="flex flex-wrap items-center gap-1.5">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="activeMonthLabel" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-crema-100 text-espresso-900 text-xs sm:text-sm font-extrabold border border-crema-200">
+                        <i data-lucide="calendar" class="w-4 h-4 text-crema-600"></i>
+                        <span>-</span>
+                    </span>
+                    <button type="button" onclick="copyMonthlyWhatsApp()"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer">
+                        <i data-lucide="share-2" class="w-4 h-4"></i>
+                        <span>Salin Rekap WA</span>
+                    </button>
+                    <button type="button" onclick="exportMonthlyCSV()"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-espresso-900 hover:bg-espresso-800 text-white shadow-xs transition-colors cursor-pointer">
+                        <i data-lucide="download" class="w-4 h-4 text-crema-400"></i>
+                        <span>Unduh CSV</span>
+                    </button>
+                    <button type="button" onclick="openDataModal()" title="Pengaturan PIN Admin, Backup JSON & Reset"
+                        class="admin-only hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-cream-100 hover:bg-cream-200 text-espresso-800 border border-cream-200 transition-colors cursor-pointer">
+                        <i data-lucide="settings" class="w-4 h-4 text-crema-600"></i>
+                        <span class="hidden sm:inline">Admin / Backup</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-cream-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex-1 max-w-md">
+                    <label for="outletNameInput" class="block text-[10px] font-bold uppercase tracking-wider text-espresso-600 mb-1">
+                        Nama Lengkap / Catatan Cabang Aktif
+                    </label>
+                    <div class="relative">
+                        <i data-lucide="store" class="w-4 h-4 text-crema-600 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="outletNameInput" placeholder="Nama cabang..."
+                            class="w-full pl-9 pr-3 py-1.5 bg-cream-50 border border-cream-200 rounded-xl text-xs sm:text-sm font-bold text-espresso-900 focus:outline-none focus:ring-2 focus:ring-crema-500 focus:bg-white transition-all disabled:opacity-80 disabled:cursor-not-allowed">
+                    </div>
+                </div>
+                <div class="text-xs text-espresso-600 flex items-center gap-2">
+                    <i data-lucide="calendar-days" class="w-4 h-4 text-crema-600 shrink-0"></i>
+                    <span id="monthWeeksInfo">Jumlah minggu bulan ini: -</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Monthly Real-Time Summary Cards -->
+        <section aria-label="Ringkasan Statistik Bulanan">
+            <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+                <div class="bg-white p-4 rounded-2xl border border-cream-200 shadow-xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-espresso-600 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider">Barista Aktif</span>
+                        <i data-lucide="users" class="w-4 h-4 text-espresso-500"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-baseline gap-1.5">
+                            <span class="font-mono text-2xl font-extrabold text-espresso-900" id="statActiveBaristas">0</span>
+                            <span class="text-xs text-espresso-600 font-medium">di cabang</span>
+                        </div>
+                        <p class="text-[11px] text-espresso-500 mt-1" id="statActiveBranchName">Cabang 1</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-amber-200 shadow-xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-amber-800 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider">Shift (S)</span>
+                        <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded-md">S</span>
+                    </div>
+                    <div>
+                        <div class="flex items-baseline gap-1.5">
+                            <span class="font-mono text-2xl font-extrabold text-amber-600" id="statMonthShift">0</span>
+                            <span class="text-xs text-amber-700/80 font-medium">shift</span>
+                        </div>
+                        <p class="text-[11px] text-amber-700/70 mt-1">Kehadiran shift reguler</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-emerald-800 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider">Full (F)</span>
+                        <span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded-md">F</span>
+                    </div>
+                    <div>
+                        <div class="flex items-baseline gap-1.5">
+                            <span class="font-mono text-2xl font-extrabold text-emerald-700" id="statMonthFull">0</span>
+                            <span class="text-xs text-emerald-700/80 font-medium">full</span>
+                        </div>
+                        <p class="text-[11px] text-emerald-700/70 mt-1">Kehadiran full day</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-indigo-200 shadow-xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-indigo-800 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider">Event (E)</span>
+                        <span class="px-2 py-0.5 text-[10px] font-bold bg-indigo-100 text-indigo-800 rounded-md">E</span>
+                    </div>
+                    <div>
+                        <div class="flex items-baseline gap-1.5">
+                            <span class="font-mono text-2xl font-extrabold text-indigo-600" id="statMonthEvent">0</span>
+                            <span class="text-xs text-indigo-700/80 font-medium">event</span>
+                        </div>
+                        <p class="text-[11px] text-indigo-700/70 mt-1">Pop-up &amp; luar kedai</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-crema-200 shadow-xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-crema-700 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider">Pulling Shot</span>
+                        <i data-lucide="gauge" class="w-4 h-4 text-crema-500"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-baseline gap-1.5">
+                            <span class="font-mono text-2xl font-extrabold text-crema-700" id="statMonthPulling">0</span>
+                            <span class="text-xs text-crema-700/80 font-medium">shift</span>
+                        </div>
+                        <div id="topPullerMonthBadge" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-crema-100 text-[10px] font-bold text-crema-700 max-w-full truncate">
+                            <i data-lucide="award" class="w-3 h-3 text-crema-600 shrink-0"></i>
+                            <span id="topPullerMonthText" class="truncate">Top: -</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-br from-espresso-900 via-espresso-800 to-crema-700 p-4 rounded-2xl shadow-md text-white flex flex-col justify-between col-span-2 sm:col-span-1 border border-crema-500/50">
+                    <div class="flex items-center justify-between text-crema-200 mb-1.5">
+                        <span class="text-xs font-extrabold uppercase tracking-wider">Total Shift Keseluruhan</span>
+                        <i data-lucide="sigma" class="w-4 h-4 text-crema-400"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-baseline gap-1.5">
+                            <span class="font-mono text-2xl sm:text-[26px] font-extrabold text-white tracking-tight" id="statMonthGrandTotal">0</span>
+                            <span class="text-xs text-crema-200 font-bold">total shift</span>
+                        </div>
+                        <p id="statGrandTotalBreakdown" class="text-[11px] font-mono text-crema-100/90 mt-1 truncate">
+                            S(0) + F(0) + E(0) + P(0)
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- View Mode Switcher & Search Filter -->
+        <section class="bg-white rounded-2xl p-3.5 sm:p-4 border border-cream-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="inline-flex p-1 bg-cream-100 rounded-xl border border-cream-200 self-start flex-wrap gap-1">
+                <button type="button" id="tabMatrixBtn" onclick="switchViewMode('matrix')"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer bg-espresso-900 text-white shadow-xs">
+                    <i data-lucide="table-2" class="w-4 h-4 text-crema-500"></i>
+                    <span>Matriks Bulanan (1–<span id="tabDaysCount">31</span>)</span>
+                </button>
+                <button type="button" id="tabDailyBtn" onclick="switchViewMode('daily')"
+                    class="admin-only hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer text-espresso-700 hover:text-espresso-950">
+                    <i data-lucide="check-square" class="w-4 h-4"></i>
+                    <span>Input Harian Cepat</span>
+                </button>
+                <button type="button" id="tabPayrollBtn" onclick="switchViewMode('payroll')"
+                    class="admin-only hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer text-espresso-700 hover:text-espresso-950">
+                    <i data-lucide="banknote" class="w-4 h-4 text-emerald-600"></i>
+                    <span>Kalkulasi Gaji</span>
+                </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div id="matrixLegend" class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                    <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">S=Shift</span>
+                    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">F=Full</span>
+                    <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200">E=Event</span>
+                    <span class="px-2 py-0.5 rounded bg-yellow-100 text-yellow-900 border border-yellow-200">SK=Sakit</span>
+                    <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-200">I=Izin</span>
+                    <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200">A=Alpha</span>
+                    <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 border border-slate-300">O=Off</span>
+                    <span class="px-2 py-0.5 rounded bg-crema-100 text-crema-700 border border-crema-200 font-mono">Pull</span>
+                </div>
+
+                <div class="relative w-full sm:w-56">
+                    <i data-lucide="search" class="w-4 h-4 text-espresso-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="searchBaristaInput" placeholder="Cari nama atau posisi..."
+                        class="w-full pl-9 pr-3 py-2 bg-cream-50 border border-cream-200 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-crema-500 focus:bg-white transition-all">
+                </div>
+            </div>
+        </section>
+
+        <!-- Empty Roster Alert -->
+        <section id="emptyRosterBanner" class="hidden bg-white rounded-2xl border border-cream-200 p-10 text-center shadow-xs">
+            <div class="w-14 h-14 rounded-2xl bg-crema-100 text-crema-600 flex items-center justify-center mx-auto mb-3 border border-crema-200">
+                <i data-lucide="users" class="w-7 h-7"></i>
+            </div>
+            <h2 class="text-base font-extrabold text-espresso-900">Master Roster Cabang Ini Masih Kosong</h2>
+            <p class="text-xs sm:text-sm text-espresso-600 mt-1 max-w-md mx-auto">
+                Tambahkan barista ke cabang aktif di Master Roster atau muat contoh tim barista untuk memulai rekap bulanan.
+            </p>
+            <div class="admin-only hidden mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                <button type="button" onclick="openRosterModal()"
+                    class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-espresso-900 hover:bg-espresso-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition-colors cursor-pointer">
+                    <i data-lucide="user-plus" class="w-4 h-4 text-crema-500"></i>
+                    <span>Kelola Master Roster</span>
+                </button>
+                <button type="button" onclick="seedDefaultRosterForActiveBranch()"
+                    class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-crema-100 hover:bg-crema-200 text-espresso-900 border border-crema-200 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-crema-600"></i>
+                    <span>Muat Contoh Roster Cabang</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- VIEW MODE 1: MATRIKS BULANAN -->
+        <section id="matrixViewSection" class="bg-white rounded-2xl border border-cream-200 shadow-xs overflow-hidden">
+            <div class="px-4 py-3 bg-cream-100/70 border-b border-cream-200 flex flex-wrap items-center justify-between gap-2 text-xs text-espresso-700">
+                <span id="matrixInstructionText" class="font-semibold flex items-center gap-1.5">
+                    <i data-lucide="eye" class="w-4 h-4 text-crema-600"></i>
+                    <span>Mode Lihat: Arahkan kursor pada sel tanggal untuk melihat detail kehadiran &amp; catatan.</span>
+                </span>
+                <span class="text-espresso-500 hidden sm:inline">Geser tabel ke samping untuk melihat seluruh tanggal &amp; kolom rekap S, F, E, SK, I, A, O, Pull →</span>
+            </div>
+
+            <div class="overflow-x-auto matrix-scroll relative">
+                <table class="w-full border-collapse text-left" id="monthlyMatrixTable"></table>
+            </div>
+        </section>
+
+        <!-- VIEW MODE 2: INPUT HARIAN CEPAT -->
+        <section id="dailyViewSection" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-xs space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-espresso-700">Pilih Tanggal Input:</span>
+                        <span id="dailySelectedFullDate" class="px-3 py-1 rounded-lg bg-espresso-900 text-white text-xs sm:text-sm font-bold">-</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="markAllShiftForSelectedDay()"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer">
+                            <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                            <span>Tandai Semua Shift</span>
+                        </button>
+                        <button type="button" onclick="stepSelectedDay(-1)"
+                            class="px-2.5 py-1.5 rounded-lg bg-cream-100 hover:bg-cream-200 text-espresso-800 text-xs font-bold transition-colors cursor-pointer">
+                            ← Sebelumnya
+                        </button>
+                        <button type="button" onclick="stepSelectedDay(1)"
+                            class="px-2.5 py-1.5 rounded-lg bg-cream-100 hover:bg-cream-200 text-espresso-800 text-xs font-bold transition-colors cursor-pointer">
+                            Berikutnya →
+                        </button>
+                    </div>
+                </div>
+
+                <div id="dayPillsContainer" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-cream-200 shadow-xs overflow-hidden">
+                <div class="px-4 sm:px-5 py-3 bg-cream-100/70 border-b border-cream-200 flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold text-espresso-900">
+                        Input Cepat Barista — <span id="dailyListHeaderDate" class="text-crema-700">-</span>
+                    </h3>
+                    <span class="text-xs text-espresso-600 hidden sm:inline">Perubahan otomatis tersinkron ke Rekap Bulanan</span>
+                </div>
+                <div id="dailyQuickListContainer" class="divide-y divide-cream-200/80"></div>
+            </div>
+        </section>
+
+        <!-- VIEW MODE 3: KALKULASI GAJI / PAYROLL BARISTA (ADMIN ONLY) -->
+        <section id="payrollViewSection" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-cream-200 shadow-xs space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-extrabold text-espresso-950 flex items-center gap-2">
+                            <i data-lucide="calculator" class="w-5 h-5 text-crema-600"></i>
+                            <span>Pengaturan Tarif Gaji, Lembur, Hari Lebih Head &amp; Uang Makan</span>
+                        </h2>
+                        <p class="text-xs text-espresso-600 mt-0.5">
+                            Uang makan terpisah untuk <strong>Makan Shift</strong>, <strong>Makan Full</strong>, <strong>Makan Event</strong>, dan <strong>Makan Hari Lebih Head Barista</strong>. Hari lebih Head otomatis dari jatah <strong>Off</strong> sesuai jumlah minggu bulan berjalan.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="applyDefaultRatesToAll()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-crema-400"></i>
+                            <span>Terapkan Tarif ke Semua</span>
+                        </button>
+                        <button type="button" onclick="copyPayrollWhatsApp()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
+                            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                            <span>Salin Slip WA</span>
+                        </button>
+                        <button type="button" onclick="exportPayrollCSV()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-crema-600 hover:bg-crema-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
+                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                            <span>Unduh CSV Gaji</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tarif Gaji & Tambahan -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 pt-1">
+                    <div class="bg-cream-50 p-2.5 rounded-xl border border-cream-200">
+                        <label for="defaultHeadBaseSalary" class="block text-[10px] font-extrabold uppercase tracking-wider text-espresso-800 mb-1">
+                            Pokok Head Barista
+                        </label>
+                        <input type="number" id="defaultHeadBaseSalary" min="0" step="50000"
+                            class="w-full px-2.5 py-1.5 bg-white border border-cream-300 rounded-lg font-mono text-xs font-extrabold text-espresso-950">
+                    </div>
+                    <div class="bg-amber-50/70 p-2.5 rounded-xl border border-amber-200">
+                        <label for="defaultRateShift" class="block text-[10px] font-extrabold uppercase tracking-wider text-amber-900 mb-1">
+                            Tarif / Shift (S)
+                        </label>
+                        <input type="number" id="defaultRateShift" min="0" step="1000"
+                            class="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg font-mono text-xs font-extrabold text-espresso-950">
+                    </div>
+                    <div class="bg-emerald-50/70 p-2.5 rounded-xl border border-emerald-200">
+                        <label for="defaultRateFull" class="block text-[10px] font-extrabold uppercase tracking-wider text-emerald-900 mb-1">
+                            Tarif / Full (F)
+                        </label>
+                        <input type="number" id="defaultRateFull" min="0" step="1000"
+                            class="w-full px-2.5 py-1.5 bg-white border border-emerald-300 rounded-lg font-mono text-xs font-extrabold text-espresso-950">
+                    </div>
+                    <div class="bg-indigo-50/70 p-2.5 rounded-xl border border-indigo-200">
+                        <label for="defaultRateEvent" class="block text-[10px] font-extrabold uppercase tracking-wider text-indigo-900 mb-1">
+                            Tarif / Event (E)
+                        </label>
+                        <input type="number" id="defaultRateEvent" min="0" step="1000"
+                            class="w-full px-2.5 py-1.5 bg-white border border-indigo-300 rounded-lg font-mono text-xs font-extrabold text-espresso-950">
+                    </div>
+                    <div class="bg-crema-50 p-2.5 rounded-xl border border-crema-200">
+                        <label for="defaultRatePulling" class="block text-[10px] font-extrabold uppercase tracking-wider text-crema-700 mb-1">
+                            Tarif / Pulling
+                        </label>
+                        <input type="number" id="defaultRatePulling" min="0" step="1000"
+                            class="w-full px-2.5 py-1.5 bg-white border border-crema-300 rounded-lg font-mono text-xs font-extrabold text-espresso-950">
+                    </div>
+                    <div class="bg-purple-50/70 p-2.5 rounded-xl border border-purple-200">
+                        <label for="defaultHeadExtraDayRate" class="block text-[10px] font-extrabold uppercase tracking-wider text-purple-900 mb-1">
+                            Gaji Hari Lebih Head
+                        </label>
+                        <input type="number" id="defaultHeadExtraDayRate" min="0" step="5000"
+                            class="w-full px-2.5 py-1.5 bg-white border border-purple-300 rounded-lg font-mono text-xs font-extrabold text-espresso-950">
+                    </div>
+                    <div class="bg-sky-50/70 p-2.5 rounded-xl border border-sky-200">
+                        <label for="defaultOvertimeHourRate" class="block text-[10px] font-extrabold uppercase tracking-wider text-sky-900 mb-1">
+                            Tarif Lembur / Jam
+                        </label>
+                        <input type="number" id="defaultOvertimeHourRate" min="0" step="1000"
+                            class="w-full px-2.5 py-1.5 bg-white border border-sky-300 rounded-lg font-mono text-xs font-extrabold text-espresso-950">
+                    </div>
+                </div>
+
+                <!-- 4 Tarif Uang Makan Terpisah -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <div class="bg-orange-50/80 p-2.5 rounded-xl border border-orange-200">
+                        <label for="defaultMealShift" class="block text-[10px] font-extrabold uppercase tracking-wider text-orange-900 mb-1">
+                            Uang Makan / Shift (S)
+                        </label>
+                        <input type="number" id="defaultMealShift" min="0" step="1000"
+                            class="w-full px-2.5 py-1.5 bg-white border border-orange-300 rounded-lg font-mono text-xs font-extrabold text-espresso-950">
+                    </div>
+                    <div class="bg-orange-50/80 p-2.5 rounded-xl border border-orange-200">
+                        <label for="defaultMealFull" class="block text-[10px] font-extrabold uppercase tracking-wider text-orange-900 mb-1">
+                            Uang Makan / Full (F)
+                        </label>
+                        <input type="number" id="defaultMealFull" min="0" step="1000"
+                            class="w-full px-2.5 py-1.5 bg-white border border-orange-300 rounded-lg font-mono text-xs font-extrabold text-espresso-950">
+                    </div>
+                    <div class="bg-orange-50/80 p-2.5 rounded-xl border border-orange-200">
+                        <label for="defaultMealEvent" class="block text-[10px] font-extrabold uppercase tracking-wider text-orange-900 mb-1">
+                            Uang Makan / Event (E)
+                        </label>
+                        <input type="number" id="defaultMealEvent" min="0" step="1000"
+                            class="w-full px-2.5 py-1.5 bg-white border border-orange-300 rounded-lg font-mono text-xs font-extrabold text-espresso-950">
+                    </div>
+                    <div class="bg-orange-50/80 p-2.5 rounded-xl border border-orange-200">
+                        <label for="defaultMealHeadExtra" class="block text-[10px] font-extrabold uppercase tracking-wider text-orange-900 mb-1">
+                            Uang Makan Hari Lebih Head
+                        </label>
+                        <input type="number" id="defaultMealHeadExtra" min="0" step="1000"
+                            class="w-full px-2.5 py-1.5 bg-white border border-orange-300 rounded-lg font-mono text-xs font-extrabold text-espresso-950">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabel Kalkulasi Gaji Per Barista -->
+            <div class="bg-white rounded-2xl border border-cream-200 shadow-xs overflow-hidden">
+                <div class="px-4 sm:px-5 py-3 bg-cream-100/70 border-b border-cream-200 flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm font-extrabold text-espresso-900">
+                        Rincian Kalkulasi Gaji — <span id="payrollMonthLabel" class="text-crema-700">-</span>
+                    </h3>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="text-espresso-600 font-semibold">Total Gaji Bersih Cabang:</span>
+                        <span id="payrollGrandTotalBanner" class="px-3 py-1 rounded-lg bg-emerald-700 text-white font-mono font-extrabold">
+                            Rp 0
+                        </span>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto matrix-scroll">
+                    <table class="w-full border-collapse text-left text-xs" id="payrollTable"></table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-[1540px] w-full mx-auto px-4 sm:px-6 py-5 text-center text-xs text-espresso-600/80">
+        BrewShift Monthly — Rekap Bulanan &amp; Gaji Barista 5 Cabang • Tersimpan otomatis di browser Anda.
+    </footer>
+
+    <!-- MODAL 1: EDIT SEL TANGGAL -->
+    <div id="cellEditorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-cream-200 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <span id="cellModalDateBadge" class="inline-block px-2.5 py-0.5 rounded-md bg-crema-100 text-crema-700 text-[11px] font-bold mb-1">-</span>
+                    <h3 id="cellModalBaristaName" class="text-base font-extrabold text-espresso-950">-</h3>
+                    <p id="cellModalBaristaRole" class="text-xs text-espresso-600">-</p>
+                </div>
+                <button type="button" onclick="closeCellEditor()" class="p-1.5 rounded-lg text-espresso-500 hover:text-espresso-900 hover:bg-cream-100 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-espresso-700">Status Kehadiran</label>
+                <div id="cellStatusButtons" class="grid grid-cols-4 gap-1.5"></div>
+            </div>
+
+            <div class="space-y-1.5 bg-cream-50 p-3.5 rounded-xl border border-cream-200">
+                <label for="cellPullingInput" class="block text-xs font-extrabold uppercase tracking-wider text-espresso-700">Jumlah Shift Pulling Shot</label>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="adjustModalPulling(-0.5)" class="w-9 h-9 rounded-xl bg-white hover:bg-cream-200 border border-cream-300 font-extrabold text-sm cursor-pointer">-0.5</button>
+                    <input type="number" id="cellPullingInput" step="0.5" min="0" value="0"
+                        class="w-20 px-2.5 py-1.5 bg-white border border-cream-300 rounded-xl text-center font-mono font-extrabold text-base text-espresso-950 focus:outline-none focus:ring-2 focus:ring-crema-500">
+                    <button type="button" onclick="adjustModalPulling(0.5)" class="px-2.5 h-9 rounded-xl bg-white hover:bg-cream-200 border border-cream-300 font-bold text-xs cursor-pointer">+0.5</button>
+                    <button type="button" onclick="setModalPulling(1)" class="px-2.5 h-9 rounded-xl bg-crema-100 hover:bg-crema-200 text-espresso-900 border border-crema-300 font-bold text-xs cursor-pointer">1</button>
+                    <button type="button" onclick="setModalPulling(2)" class="px-2.5 h-9 rounded-xl bg-crema-100 hover:bg-crema-200 text-espresso-900 border border-crema-300 font-bold text-xs cursor-pointer">2</button>
+                </div>
+            </div>
+
+            <div class="space-y-1">
+                <label for="cellNoteInput" class="block text-xs font-extrabold uppercase tracking-wider text-espresso-700">Catatan (Opsional)</label>
+                <input type="text" id="cellNoteInput" placeholder="Contoh: Opening bar, event pop-up..."
+                    class="w-full px-3 py-2 bg-cream-50 border border-cream-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-crema-500 focus:bg-white">
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-cream-200">
+                <button type="button" onclick="clearCellEntry()" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer">
+                    Kosongkan
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeCellEditor()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-espresso-600 hover:bg-cream-100 transition-colors cursor-pointer">Batal</button>
+                    <button type="button" onclick="saveCellEditor()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-espresso-900 hover:bg-espresso-800 text-white shadow-xs transition-colors cursor-pointer">Simpan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: KELOLA MASTER ROSTER BARISTA (POSISI LANGSUNG BISA DIATUR) -->
+    <div id="rosterModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-cream-200 space-y-4 max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-extrabold text-espresso-950">
+                        Master Roster — <span id="modalBranchTitle" class="text-crema-700">-</span> (<span id="modalRosterCount">0</span>)
+                    </h3>
+                    <p class="text-xs text-espresso-600">Atur status posisi barista langsung sebelum atau sesudah ditambahkan ke roster cabang.</p>
+                </div>
+                <button type="button" onclick="closeRosterModal()" class="p-1.5 rounded-lg text-espresso-500 hover:text-espresso-900 hover:bg-cream-100 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Form Tambah Satuan dengan Status Posisi Langsung -->
+            <form id="masterAddForm" class="bg-cream-50/80 p-3 rounded-xl border border-cream-200 space-y-2">
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="masterNameInput" placeholder="Nama barista baru..." required
+                        class="flex-1 px-3.5 py-2 bg-white border border-cream-300 rounded-xl text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-crema-500">
+                    <select id="masterRoleInput" onchange="handleRoleSelectChange('masterRoleInput', 'masterCustomRoleInput')"
+                        class="px-3 py-2 bg-white border border-cream-300 rounded-xl text-xs sm:text-sm font-semibold text-espresso-900 cursor-pointer">
+                        <option value="Head Barista">Head Barista</option>
+                        <option value="Senior Barista">Senior Barista</option>
+                        <option value="Barista" selected>Barista</option>
+                        <option value="Junior Barista">Junior Barista</option>
+                        <option value="Probation">Probation</option>
+                        <option value="Part-time">Part-time</option>
+                        <option value="__custom__">+ Tulis Status Posisi Sendiri...</option>
+                    </select>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-white text-xs sm:text-sm font-bold cursor-pointer shrink-0">
+                        + Tambah
+                    </button>
+                </div>
+                <div id="masterCustomRoleWrap" class="hidden">
+                    <input type="text" id="masterCustomRoleInput" placeholder="Ketik status posisi barista (misal: Barista Lead, Roaster, Kasir Bar)..."
+                        class="w-full px-3 py-1.5 bg-white border border-crema-400 rounded-xl text-xs sm:text-sm font-semibold text-espresso-950 focus:outline-none focus:ring-2 focus:ring-crema-500">
+                </div>
+            </form>
+
+            <!-- Daftar Barista dengan Ubah Status Posisi Langsung -->
+            <div class="flex-1 overflow-y-auto border border-cream-200 rounded-xl divide-y divide-cream-200" id="masterRosterList"></div>
+
+            <!-- Import Banyak Nama dengan Pilihan Status Posisi Langsung -->
+            <details open class="bg-cream-50 p-3.5 rounded-xl border border-cream-200 text-xs space-y-2.5">
+                <summary class="font-extrabold text-espresso-900 cursor-pointer">
+                    Import Banyak Nama Sekaligus (Atur Status Posisi Sebelum Tambah)
+                </summary>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                        <label for="bulkRoleSelect" class="block text-[10px] font-bold uppercase tracking-wider text-espresso-700 mb-1">
+                            Status Posisi Default
+                        </label>
+                        <select id="bulkRoleSelect" onchange="handleRoleSelectChange('bulkRoleSelect', 'bulkCustomRoleInput')"
+                            class="w-full px-2.5 py-1.5 bg-white border border-cream-300 rounded-lg text-xs font-bold text-espresso-900 cursor-pointer">
+                            <option value="Head Barista">Head Barista</option>
+                            <option value="Senior Barista">Senior Barista</option>
+                            <option value="Barista" selected>Barista</option>
+                            <option value="Junior Barista">Junior Barista</option>
+                            <option value="Probation">Probation</option>
+                            <option value="Part-time">Part-time</option>
+                            <option value="__custom__">+ Tulis Status Posisi Sendiri...</option>
+                        </select>
+                    </div>
+                    <div id="bulkCustomRoleWrap" class="hidden">
+                        <label for="bulkCustomRoleInput" class="block text-[10px] font-bold uppercase tracking-wider text-espresso-700 mb-1">
+                            Status Posisi Kustom
+                        </label>
+                        <input type="text" id="bulkCustomRoleInput" placeholder="Ketik status posisi..."
+                            class="w-full px-2.5 py-1.5 bg-white border border-crema-400 rounded-lg text-xs font-semibold">
+                    </div>
+                </div>
+                <p class="text-[11px] text-espresso-600">
+                    Tips: Pisahkan nama per baris/koma. Bisa juga tulis per baris <code class="bg-white px-1 rounded border border-cream-200">Nama - Status Posisi</code> untuk override per orang.
+                </p>
+                <textarea id="masterBulkTextarea" rows="3" placeholder="Raka Pratama - Head Barista&#10;Nadia Kusuma&#10;Dimas Saputra - Probation"
+                    class="w-full p-2.5 bg-white border border-cream-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-crema-500"></textarea>
+                <button type="button" onclick="bulkAddMasterBaristas()" class="px-3.5 py-1.5 rounded-lg bg-crema-600 hover:bg-crema-700 text-white font-bold cursor-pointer">
+                    Tambahkan Semua ke Roster
+                </button>
+            </details>
+        </div>
+    </div>
+
+    <!-- MODAL 3: PENGATURAN ADMIN, BACKUP JSON / RESTORE / RESET BULAN -->
+    <div id="dataModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-cream-200 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-espresso-950">Pengaturan Admin &amp; Cadangan Data</h3>
+                <button type="button" onclick="closeDataModal()" class="p-1.5 rounded-lg text-espresso-500 hover:text-espresso-900 hover:bg-cream-100 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="changePinForm" class="space-y-2.5 bg-crema-50 p-4 rounded-2xl border border-crema-200">
+                <h4 class="text-xs font-extrabold uppercase tracking-wider text-espresso-800 flex items-center gap-1.5">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-crema-600"></i>
+                    <span>Ubah PIN Akses Admin</span>
+                </h4>
+                <div class="flex gap-2">
+                    <input type="password" id="newAdminPinInput" minlength="4" maxlength="12" placeholder="PIN baru (min. 4 karakter)..." required
+                        class="flex-1 px-3 py-2 bg-white border border-cream-300 rounded-xl text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-crema-500">
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-crema-600 hover:bg-crema-700 text-white text-xs font-bold transition-colors cursor-pointer shrink-0">
+                        Simpan PIN
+                    </button>
+                </div>
+            </form>
+
+            <div class="space-y-2.5 bg-cream-50 p-4 rounded-2xl border border-cream-200">
+                <h4 class="text-xs font-extrabold uppercase tracking-wider text-espresso-800">Cadangkan &amp; Pulihkan Data (JSON)</h4>
+                <p class="text-xs text-espresso-600 leading-relaxed">
+                    Simpan cadangan seluruh 5 cabang, roster, kehadiran, dan gaji ke file JSON.
+                </p>
+                <div class="flex flex-wrap gap-2 pt-1">
+                    <button type="button" onclick="downloadBackupJSON()"
+                        class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-white text-xs font-bold transition-colors cursor-pointer">
+                        <i data-lucide="download" class="w-4 h-4 text-crema-500"></i>
+                        <span>Unduh Backup JSON</span>
+                    </button>
+                    <label class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-cream-100 text-espresso-900 border border-cream-300 text-xs font-bold transition-colors cursor-pointer">
+                        <i data-lucide="upload" class="w-4 h-4 text-crema-600"></i>
+                        <span>Restore JSON</span>
+                        <input type="file" id="restoreJsonInput" accept=".json" class="hidden" onchange="handleRestoreJSON(event)">
+                    </label>
+                </div>
+            </div>
+
+            <div class="space-y-2 bg-rose-50/70 p-4 rounded-2xl border border-rose-200">
+                <h4 class="text-xs font-extrabold uppercase tracking-wider text-rose-800">Reset Catatan Cabang Bulan Ini</h4>
+                <p class="text-xs text-rose-700/90 leading-relaxed">
+                    Menghapus catatan kehadiran &amp; gaji pada cabang aktif untuk bulan <strong id="resetModalMonthName">-</strong>.
+                </p>
+                <button type="button" onclick="resetCurrentMonthRecords()"
+                    class="w-full px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer">
+                    Reset Data Bulan Ini
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: LOGIN ADMIN -->
+    <div id="adminLoginModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/70 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-cream-200 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-espresso-900 text-crema-400 flex items-center justify-center shrink-0">
+                        <i data-lucide="shield" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold text-espresso-950">Login Akses Admin</h3>
+                        <p class="text-xs text-espresso-600">Masukkan PIN Admin untuk mengedit data</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAdminLoginModal()" class="p-1.5 rounded-lg text-espresso-500 hover:text-espresso-900 hover:bg-cream-100 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="adminLoginForm" class="space-y-3">
+                <div>
+                    <label for="adminPinInput" class="block text-xs font-bold uppercase tracking-wider text-espresso-700 mb-1">
+                        PIN Admin
+                    </label>
+                    <input type="password" id="adminPinInput" placeholder="Masukkan PIN..." required autocomplete="current-password"
+                        class="w-full px-3.5 py-2.5 bg-cream-50 border border-cream-300 rounded-xl text-center font-mono text-base font-bold tracking-widest text-espresso-950 focus:outline-none focus:ring-2 focus:ring-crema-500 focus:bg-white">
+                    <p id="adminPinError" class="hidden text-xs font-semibold text-rose-600 mt-1.5">
+                        PIN Admin salah. Silakan coba lagi.
+                    </p>
+                </div>
+
+                <div class="bg-cream-100/80 px-3 py-2 rounded-xl text-[11px] text-espresso-700 flex items-center justify-between">
+                    <span>PIN default awal:</span>
+                    <code class="font-mono font-extrabold text-espresso-950 bg-white px-2 py-0.5 rounded border border-cream-200">1234</code>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeAdminLoginModal()"
+                        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-espresso-600 hover:bg-cream-100 transition-colors cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit"
+                        class="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-espresso-900 hover:bg-espresso-800 text-white shadow-xs transition-colors cursor-pointer">
+                        Masuk Admin
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <textarea id="clipboardHelper" class="fixed -left-[9999px] top-0 opacity-0" readonly></textarea>
+
+    <script>
+        // =========================================================================
+        // CONSTANTS & INITIAL STATE
+        // =========================================================================
+        const STORAGE_KEY = 'brewshift_monthly_5branches_v1';
+        const ADMIN_SESSION_KEY = 'brewshift_admin_unlocked_v1';
+        const DEFAULT_ADMIN_PIN = '1234';
+
+        const MONTHS_ID = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+        const DAYS_SHORT_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+        const PRESET_ROLES = [
+            'Head Barista',
+            'Senior Barista',
+            'Barista',
+            'Junior Barista',
+            'Probation',
+            'Part-time'
+        ];
+
+        const STATUS_META = {
+            shift: { code: 'S', label: 'Shift', cls: 'bg-amber-100 text-amber-900 border-amber-300', activeBtn: 'bg-amber-500 text-white border-amber-500 shadow-xs' },
+            full:  { code: 'F', label: 'Full',  cls: 'bg-emerald-100 text-emerald-900 border-emerald-300', activeBtn: 'bg-emerald-600 text-white border-emerald-600 shadow-xs' },
+            event: { code: 'E', label: 'Event', cls: 'bg-indigo-100 text-indigo-900 border-indigo-300', activeBtn: 'bg-indigo-600 text-white border-indigo-600 shadow-xs' },
+            sakit: { code: 'SK', label: 'Sakit', cls: 'bg-yellow-100 text-yellow-900 border-yellow-300', activeBtn: 'bg-yellow-500 text-white border-yellow-500 shadow-xs' },
+            izin:  { code: 'I', label: 'Izin',  cls: 'bg-sky-100 text-sky-900 border-sky-300', activeBtn: 'bg-sky-600 text-white border-sky-600 shadow-xs' },
+            alpha: { code: 'A', label: 'Alpha', cls: 'bg-rose-100 text-rose-800 border-rose-300', activeBtn: 'bg-rose-600 text-white border-rose-600 shadow-xs' },
+            off:   { code: 'O', label: 'Off',   cls: 'bg-slate-200 text-slate-800 border-slate-300', activeBtn: 'bg-slate-600 text-white border-slate-600 shadow-xs' }
+        };
+
+        const DEFAULT_PAYROLL_DEFAULTS = {
+            headBaseSalary: 2500000,
+            shift: 85000,
+            full: 150000,
+            event: 175000,
+            pulling: 25000,
+            headExtraDayPerDay: 120000,
+            overtimePerHour: 20000,
+            mealShift: 20000,
+            mealFull: 30000,
+            mealEvent: 35000,
+            headExtraMealPerDay: 25000
+        };
+
+        function createDefaultBranches() {
+            const defs = [
+                { id: 'cabang_1', shortCode: 'CBG-1', name: 'Cabang 1 — Main Bar' },
+                { id: 'cabang_2', shortCode: 'CBG-2', name: 'Cabang 2 — Roastery' },
+                { id: 'cabang_3', shortCode: 'CBG-3', name: 'Cabang 3 — South Hub' },
+                { id: 'cabang_4', shortCode: 'CBG-4', name: 'Cabang 4 — West Point' },
+                { id: 'cabang_5', shortCode: 'CBG-5', name: 'Cabang 5 — Express' }
+            ];
+            return defs.map(d => ({
+                ...d,
+                roster: [],
+                records: {},
+                payrollAdjustments: {}
+            }));
+        }
+
+        let state = {
+            adminPin: DEFAULT_ADMIN_PIN,
+            activeBranchId: 'cabang_1',
+            branches: createDefaultBranches(),
+            payrollDefaults: { ...DEFAULT_PAYROLL_DEFAULTS }
+        };
+
+        let isAdmin = false;
+        let activeMonth = getCurrentYearMonth();
+        let viewMode = 'matrix';
+        let selectedDay = new Date().getDate();
+        let editingCellContext = null;
+
+        // =========================================================================
+        // INITIALIZATION & ROLE PERMISSIONS
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            populateMonthYearSelectors();
+            loadState();
+            isAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
+            setupEventListeners();
+            applyRolePermissions();
+            renderAll();
+        });
+
+        function getCurrentBranch() {
+            return state.branches.find(b => b.id === state.activeBranchId) || state.branches[0];
+        }
+
+        function applyRolePermissions() {
+            const badge = document.getElementById('accessModeBadge');
+            const authBtn = document.getElementById('adminAuthBtn');
+            const authBtnText = document.getElementById('adminAuthBtnText');
+            const banner = document.getElementById('readOnlyNoticeBanner');
+            const outletInput = document.getElementById('outletNameInput');
+            const matrixInstr = document.getElementById('matrixInstructionText');
+            const adminElements = document.querySelectorAll('.admin-only');
+
+            if (isAdmin) {
+                badge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+                badge.innerHTML = '<i data-lucide="shield-check" class="w-3 h-3"></i><span>Mode Admin (Edit Aktif)</span>';
+
+                authBtn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-700 hover:bg-emerald-600 text-white border border-emerald-500 shadow-xs transition-colors cursor-pointer';
+                authBtnText.textContent = 'Kunci Admin';
+
+                banner.classList.add('hidden');
+                outletInput.disabled = false;
+                adminElements.forEach(el => el.classList.remove('hidden'));
+
+                if (matrixInstr) {
+                    matrixInstr.innerHTML = '<i data-lucide="mouse-pointer-click" class="w-4 h-4 text-crema-600"></i><span>Mode Admin: Klik sel tanggal mana saja untuk mengisi S, F, E, SK, I, A, O, Pulling Shot &amp; catatan.</span>';
+                }
+            } else {
+                badge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/30';
+                badge.innerHTML = '<i data-lucide="lock" class="w-3 h-3"></i><span>Mode Lihat (Staf)</span>';
+
+                authBtn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-espresso-800 hover:bg-espresso-700 text-crema-200 border border-crema-500/40 shadow-xs transition-colors cursor-pointer';
+                authBtnText.textContent = 'Login Admin';
+
+                banner.classList.remove('hidden');
+                outletInput.disabled = true;
+                adminElements.forEach(el => el.classList.add('hidden'));
+
+                if (matrixInstr) {
+                    matrixInstr.innerHTML = '<i data-lucide="eye" class="w-4 h-4 text-crema-600"></i><span>Mode Lihat: Arahkan kursor pada sel tanggal untuk melihat detail kehadiran &amp; catatan.</span>';
+                }
+            }
+            lucide.createIcons();
+        }
+
+        function handleAdminAuthClick() {
+            if (isAdmin) lockAdminMode();
+            else openAdminLoginModal();
+        }
+
+        function openAdminLoginModal() {
+            const modal = document.getElementById('adminLoginModal');
+            const input = document.getElementById('adminPinInput');
+            const err = document.getElementById('adminPinError');
+            input.value = '';
+            err.classList.add('hidden');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => input.focus(), 50);
+            lucide.createIcons();
+        }
+
+        function closeAdminLoginModal() {
+            const modal = document.getElementById('adminLoginModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function lockAdminMode() {
+            isAdmin = false;
+            sessionStorage.removeItem(ADMIN_SESSION_KEY);
+            if (viewMode === 'daily' || viewMode === 'payroll') {
+                viewMode = 'matrix';
+            }
+            closeCellEditor();
+            closeRosterModal();
+            closeDataModal();
+            applyRolePermissions();
+            renderAll();
+            showToast('Mode Admin dikunci. Kembali ke Mode Lihat (Staf).');
+        }
+
+        function requireAdmin(actionLabel = 'melakukan perubahan') {
+            if (isAdmin) return true;
+            showToast(`Akses ditolak. Login Admin terlebih dahulu untuk ${actionLabel}.`, 'warning');
+            openAdminLoginModal();
+            return false;
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (err) {
+                console.error('Gagal menyimpan data:', err);
+                showToast('Gagal menyimpan ke penyimpanan browser.', 'error');
+            }
+        }
+
+        function seedInitialDemoData() {
+            const branches = createDefaultBranches();
+            const d = DEFAULT_PAYROLL_DEFAULTS;
+
+            branches[0].roster = [
+                { id: 'b_c1_1', name: 'Raka Pratama', role: 'Head Barista', baseSalary: d.headBaseSalary, rates: { shift: 0, full: 0, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay },
+                { id: 'b_c1_2', name: 'Nadia Kusuma', role: 'Senior Barista', baseSalary: 0, rates: { shift: 90000, full: 160000, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay },
+                { id: 'b_c1_3', name: 'Dimas Saputra', role: 'Barista', baseSalary: 0, rates: { shift: d.shift, full: d.full, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay },
+                { id: 'b_c1_4', name: 'Salsa Bila', role: 'Probation', baseSalary: 0, rates: { shift: 70000, full: 125000, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay }
+            ];
+
+            branches[0].records[activeMonth] = {
+                'b_c1_1': {
+                    '1': { status: 'shift', pullingShifts: 1, note: 'Opening bar' },
+                    '2': { status: 'full', pullingShifts: 1.5, note: '' },
+                    '3': { status: 'off', pullingShifts: 0, note: 'Libur minggu 1' }
+                },
+                'b_c1_2': {
+                    '1': { status: 'shift', pullingShifts: 1, note: '' },
+                    '2': { status: 'event', pullingShifts: 2, note: 'Pop-up event' },
+                    '3': { status: 'sakit', pullingShifts: 0, note: 'Flu' }
+                },
+                'b_c1_3': {
+                    '1': { status: 'full', pullingShifts: 1, note: '' },
+                    '2': { status: 'izin', pullingShifts: 0, note: 'Keperluan keluarga' },
+                    '3': { status: 'shift', pullingShifts: 0.5, note: '' }
+                }
+            };
+
+            state.branches = branches;
+            state.activeBranchId = 'cabang_1';
+            saveState();
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state.adminPin = parsed.adminPin || DEFAULT_ADMIN_PIN;
+                    state.payrollDefaults = { ...DEFAULT_PAYROLL_DEFAULTS, ...(parsed.payrollDefaults || {}) };
+                    const baseBranches = createDefaultBranches();
+                    if (Array.isArray(parsed.branches) && parsed.branches.length > 0) {
+                        state.branches = baseBranches.map((defB, i) => {
+                            const found = parsed.branches.find(pb => pb.id === defB.id) || parsed.branches[i];
+                            if (!found) return defB;
+                            return {
+                                ...defB,
+                                name: found.name || defB.name,
+                                roster: Array.isArray(found.roster) ? found.roster : [],
+                                records: found.records && typeof found.records === 'object' ? found.records : {},
+                                payrollAdjustments: found.payrollAdjustments && typeof found.payrollAdjustments === 'object' ? found.payrollAdjustments : {}
+                            };
+                        });
+                        state.activeBranchId = state.branches.some(b => b.id === parsed.activeBranchId)
+                            ? parsed.activeBranchId
+                            : state.branches[0].id;
+                    }
+                } else {
+                    seedInitialDemoData();
+                }
+            } catch (err) {
+                console.error('Gagal memuat data:', err);
+                seedInitialDemoData();
+            }
+
+            syncRateInputsFromState();
+            syncMonthYearSelectors();
+            clampSelectedDay();
+        }
+
+        function syncRateInputsFromState() {
+            const d = state.payrollDefaults;
+            const map = {
+                defaultHeadBaseSalary: d.headBaseSalary,
+                defaultRateShift: d.shift,
+                defaultRateFull: d.full,
+                defaultRateEvent: d.event,
+                defaultRatePulling: d.pulling,
+                defaultHeadExtraDayRate: d.headExtraDayPerDay,
+                defaultOvertimeHourRate: d.overtimePerHour,
+                defaultMealShift: d.mealShift,
+                defaultMealFull: d.mealFull,
+                defaultMealEvent: d.mealEvent,
+                defaultMealHeadExtra: d.headExtraMealPerDay
+            };
+            Object.entries(map).forEach(([id, val]) => {
+                const el = document.getElementById(id);
+                if (el) el.value = val;
+            });
+        }
+
+        function seedDefaultRosterForActiveBranch() {
+            if (!requireAdmin('mengisi contoh roster')) return;
+            const branch = getCurrentBranch();
+            if (!branch) return;
+            const d = state.payrollDefaults;
+            branch.roster = [
+                { id: generateId(), name: 'Raka Pratama', role: 'Head Barista', baseSalary: d.headBaseSalary, rates: { shift: 0, full: 0, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay },
+                { id: 'b_' + generateId(), name: 'Nadia Kusuma', role: 'Senior Barista', baseSalary: 0, rates: { shift: d.shift, full: d.full, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay },
+                { id: 'b_' + generateId(), name: 'Dimas Saputra', role: 'Barista', baseSalary: 0, rates: { shift: d.shift, full: d.full, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay },
+                { id: 'b_' + generateId(), name: 'Salsa Bila', role: 'Probation', baseSalary: 0, rates: { shift: d.shift, full: d.full, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay }
+            ];
+            saveState();
+            renderAll();
+            showToast(`Contoh roster dimuat untuk ${branch.name}.`);
+        }
+
+        // =========================================================================
+        // DATE & FORMATTING HELPERS
+        // =========================================================================
+        function generateId() {
+            return 'b_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+        }
+
+        function getCurrentYearMonth() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            return `${y}-${m}`;
+        }
+
+        function populateMonthYearSelectors() {
+            const monthSel = document.getElementById('monthSelect');
+            const yearSel = document.getElementById('yearSelect');
+
+            monthSel.innerHTML = MONTHS_ID.map((name, idx) => {
+                const val = String(idx + 1).padStart(2, '0');
+                return `<option value="${val}">${name}</option>`;
+            }).join('');
+
+            const currentYear = new Date().getFullYear();
+            let yearOpts = '';
+            for (let y = currentYear - 3; y <= currentYear + 4; y++) {
+                yearOpts += `<option value="${y}">${y}</option>`;
+            }
+            yearSel.innerHTML = yearOpts;
+        }
+
+        function syncMonthYearSelectors() {
+            const [y, m] = activeMonth.split('-');
+            document.getElementById('yearSelect').value = y;
+            document.getElementById('monthSelect').value = m;
+        }
+
+        function getDaysInMonth(yearMonth) {
+            const [y, m] = yearMonth.split('-').map(Number);
+            return new Date(y, m, 0).getDate();
+        }
+
+        function getWeeksInMonth(yearMonth) {
+            const [y, m] = yearMonth.split('-').map(Number);
+            const firstDow = new Date(y, m - 1, 1).getDay();
+            const daysInMonth = new Date(y, m, 0).getDate();
+            return Math.ceil((firstDow + daysInMonth) / 7);
+        }
+
+        function getDayOfWeek(yearMonth, day) {
+            const [y, m] = yearMonth.split('-').map(Number);
+            return new Date(y, m - 1, day).getDay();
+        }
+
+        function formatMonthTitle(yearMonth) {
+            const [y, m] = yearMonth.split('-').map(Number);
+            return `${MONTHS_ID[m - 1]} ${y}`;
+        }
+
+        function formatShiftNum(val) {
+            const num = Math.round((parseFloat(val) || 0) * 10) / 10;
+            return Number.isInteger(num) ? String(num) : num.toFixed(1);
+        }
+
+        function formatRupiah(amount) {
+            const num = Math.round(Number(amount) || 0);
+            return 'Rp ' + num.toLocaleString('id-ID');
+        }
+
+        function isHeadBarista(barista) {
+            return (barista.role || '').toLowerCase().includes('head');
+        }
+
+        // =========================================================================
+        // RECORD & ATTENDANCE HELPERS (S, F, E, SK, I, A, O, PULL)
+        // =========================================================================
+        function getDayRecord(yearMonth, baristaId, day) {
+            const branch = getCurrentBranch();
+            return branch?.records?.[yearMonth]?.[baristaId]?.[String(day)] || null;
+        }
+
+        function setDayRecord(yearMonth, baristaId, day, data) {
+            const branch = getCurrentBranch();
+            if (!branch) return;
+            if (!branch.records[yearMonth]) branch.records[yearMonth] = {};
+            if (!branch.records[yearMonth][baristaId]) branch.records[yearMonth][baristaId] = {};
+
+            const cleanPulling = Math.max(0, Math.round((parseFloat(data.pullingShifts) || 0) * 10) / 10);
+            const cleanNote = (data.note || '').trim();
+            const cleanStatus = data.status && STATUS_META[data.status] ? data.status : null;
+
+            if (!cleanStatus && cleanPulling === 0 && !cleanNote) {
+                delete branch.records[yearMonth][baristaId][String(day)];
+            } else {
+                branch.records[yearMonth][baristaId][String(day)] = {
+                    status: cleanStatus,
+                    pullingShifts: cleanPulling,
+                    note: cleanNote
+                };
+            }
+            saveState();
+        }
+
+        function computeBaristaMonthlyTotals(yearMonth, baristaId) {
+            const daysCount = getDaysInMonth(yearMonth);
+            let shift = 0;
+            let full = 0;
+            let event = 0;
+            let sakit = 0;
+            let izin = 0;
+            let alpha = 0;
+            let off = 0;
+            let pullingShifts = 0;
+
+            for (let d = 1; d <= daysCount; d++) {
+                const rec = getDayRecord(yearMonth, baristaId, d);
+                if (!rec) continue;
+                if (rec.status === 'shift') shift++;
+                else if (rec.status === 'full') full++;
+                else if (rec.status === 'event') event++;
+                else if (rec.status === 'sakit') sakit++;
+                else if (rec.status === 'izin') izin++;
+                else if (rec.status === 'alpha') alpha++;
+                else if (rec.status === 'off') off++;
+
+                pullingShifts += parseFloat(rec.pullingShifts) || 0;
+            }
+
+            pullingShifts = Math.round(pullingShifts * 10) / 10;
+            const totalAllShifts = Math.round((shift + full + event + pullingShifts) * 10) / 10;
+
+            return { shift, full, event, sakit, izin, alpha, off, pullingShifts, totalAllShifts };
+        }
+
+        // =========================================================================
+        // EVENT LISTENERS & NAVIGATION
+        // =========================================================================
+        function setupEventListeners() {
+            document.getElementById('outletNameInput').addEventListener('input', (e) => {
+                if (!isAdmin) return;
+                const branch = getCurrentBranch();
+                if (branch) {
+                    branch.name = e.target.value;
+                    saveState();
+                    renderBranchTabs();
+                    document.getElementById('statActiveBranchName').textContent = branch.name;
+                }
+            });
+
+            document.getElementById('monthSelect').addEventListener('change', onMonthYearDropdownChange);
+            document.getElementById('yearSelect').addEventListener('change', onMonthYearDropdownChange);
+            document.getElementById('searchBaristaInput').addEventListener('input', renderActiveView);
+
+            document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const pinVal = document.getElementById('adminPinInput').value.trim();
+                const errEl = document.getElementById('adminPinError');
+                if (pinVal === (state.adminPin || DEFAULT_ADMIN_PIN)) {
+                    isAdmin = true;
+                    sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
+                    closeAdminLoginModal();
+                    applyRolePermissions();
+                    renderAll();
+                    showToast('Login Admin berhasil. Akses edit diaktifkan.');
+                } else {
+                    errEl.classList.remove('hidden');
+                    document.getElementById('adminPinInput').select();
+                }
+            });
+
+            document.getElementById('changePinForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (!requireAdmin('mengubah PIN Admin')) return;
+                const newPinEl = document.getElementById('newAdminPinInput');
+                const newPin = newPinEl.value.trim();
+                if (newPin.length < 4) {
+                    showToast('PIN minimal 4 karakter.', 'warning');
+                    return;
+                }
+                state.adminPin = newPin;
+                saveState();
+                newPinEl.value = '';
+                showToast('PIN Admin baru berhasil disimpan.');
+            });
+
+            document.getElementById('masterAddForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (!requireAdmin('menambah barista')) return;
+                const branch = getCurrentBranch();
+                if (!branch) return;
+
+                const nameEl = document.getElementById('masterNameInput');
+                const role = resolveRoleFromControls('masterRoleInput', 'masterCustomRoleInput', 'Barista');
+                const name = nameEl.value.trim();
+                if (!name) return;
+
+                const d = state.payrollDefaults;
+                const head = role.toLowerCase().includes('head');
+                branch.roster.push({
+                    id: generateId(),
+                    name,
+                    role,
+                    baseSalary: head ? d.headBaseSalary : 0,
+                    rates: { shift: head ? 0 : d.shift, full: head ? 0 : d.full, event: d.event, pulling: d.pulling },
+                    mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent },
+                    overtimeRate: d.overtimePerHour,
+                    headExtraRate: d.headExtraDayPerDay,
+                    headExtraMealRate: d.headExtraMealPerDay
+                });
+
+                saveState();
+                nameEl.value = '';
+                document.getElementById('masterCustomRoleInput').value = '';
+                nameEl.focus();
+                renderMasterRosterList();
+                renderAll();
+                showToast(`"${name}" (${role}) ditambahkan ke ${branch.name}.`);
+            });
+
+            const defaultFieldMap = {
+                defaultHeadBaseSalary: 'headBaseSalary',
+                defaultRateShift: 'shift',
+                defaultRateFull: 'full',
+                defaultRateEvent: 'event',
+                defaultRatePulling: 'pulling',
+                defaultHeadExtraDayRate: 'headExtraDayPerDay',
+                defaultOvertimeHourRate: 'overtimePerHour',
+                defaultMealShift: 'mealShift',
+                defaultMealFull: 'mealFull',
+                defaultMealEvent: 'mealEvent',
+                defaultMealHeadExtra: 'headExtraMealPerDay'
+            };
+
+            Object.entries(defaultFieldMap).forEach(([elId, stateKey]) => {
+                const el = document.getElementById(elId);
+                if (el) {
+                    el.addEventListener('input', (e) => {
+                        if (!isAdmin) return;
+                        state.payrollDefaults[stateKey] = Math.max(0, parseInt(e.target.value, 10) || 0);
+                        saveState();
+                    });
+                }
+            });
+        }
+
+        function selectBranch(branchId) {
+            if (!state.branches.some(b => b.id === branchId)) return;
+            state.activeBranchId = branchId;
+            saveState();
+            renderAll();
+        }
+
+        function clampSelectedDay() {
+            const maxDays = getDaysInMonth(activeMonth);
+            if (selectedDay > maxDays) selectedDay = maxDays;
+            if (selectedDay < 1) selectedDay = 1;
+        }
+
+        function onMonthYearDropdownChange() {
+            const y = document.getElementById('yearSelect').value;
+            const m = document.getElementById('monthSelect').value;
+            activeMonth = `${y}-${m}`;
+            clampSelectedDay();
+            renderAll();
+        }
+
+        function changeMonth(delta) {
+            const [y, m] = activeMonth.split('-').map(Number);
+            const dt = new Date(y, m - 1 + delta, 1);
+            activeMonth = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+            syncMonthYearSelectors();
+            clampSelectedDay();
+            renderAll();
+        }
+
+        function switchViewMode(mode) {
+            if ((mode === 'daily' || mode === 'payroll') && !requireAdmin('mengakses fitur Admin ini')) {
+                return;
+            }
+            viewMode = mode;
+            const tabMatrixBtn = document.getElementById('tabMatrixBtn');
+            const tabDailyBtn = document.getElementById('tabDailyBtn');
+            const tabPayrollBtn = document.getElementById('tabPayrollBtn');
+            const matrixLegend = document.getElementById('matrixLegend');
+
+            const activeCls = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer bg-espresso-900 text-white shadow-xs';
+            const inactiveCls = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer text-espresso-700 hover:text-espresso-950';
+            const adminPrefix = 'admin-only ' + (isAdmin ? '' : 'hidden ');
+
+            tabMatrixBtn.className = mode === 'matrix' ? activeCls : inactiveCls;
+            tabDailyBtn.className = adminPrefix + (mode === 'daily' ? activeCls : inactiveCls);
+            tabPayrollBtn.className = adminPrefix + (mode === 'payroll' ? activeCls : inactiveCls);
+
+            if (mode === 'matrix') matrixLegend.classList.remove('hidden');
+            else matrixLegend.classList.add('hidden');
+
+            renderActiveView();
+        }
+
+        // =========================================================================
+        // RENDERING BRANCHES, STATS & ACTIVE VIEW
+        // =========================================================================
+        function renderBranchTabs() {
+            const container = document.getElementById('branchTabsContainer');
+            container.innerHTML = state.branches.map(b => {
+                const isActive = b.id === state.activeBranchId;
+                const cls = isActive
+                    ? 'bg-espresso-900 text-white border-espresso-900 shadow-xs'
+                    : 'bg-cream-50 text-espresso-800 border-cream-200 hover:bg-crema-100';
+                return `
+                    <button type="button" onclick="selectBranch('${b.id}')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${cls}">
+                        <span class="font-mono text-[10px] opacity-80 mr-1">${escapeHtml(b.shortCode)}</span>
+                        <span>${escapeHtml(b.name.replace(/^Cabang \d+\s*[—-]\s*/i, ''))}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderAll() {
+            const branch = getCurrentBranch();
+            const roster = branch ? branch.roster : [];
+            const daysCount = getDaysInMonth(activeMonth);
+            const weeksCount = getWeeksInMonth(activeMonth);
+
+            renderBranchTabs();
+            if (branch) {
+                document.getElementById('outletNameInput').value = branch.name;
+                document.getElementById('statActiveBranchName').textContent = branch.name;
+            }
+            document.getElementById('activeMonthLabel').querySelector('span').textContent = formatMonthTitle(activeMonth);
+            document.getElementById('monthWeeksInfo').textContent = `Bulan ini memiliki ${weeksCount} minggu (${daysCount} hari) • Jatah Off Head: ${weeksCount} hari`;
+            document.getElementById('tabDaysCount').textContent = daysCount;
+            document.getElementById('headerRosterCount').textContent = roster.length;
+
+            updateMonthlyStatistics(roster);
+            renderActiveView();
+            lucide.createIcons();
+        }
+
+        function updateMonthlyStatistics(roster) {
+            let totalShift = 0, totalFull = 0, totalEvent = 0, totalPulling = 0;
+            let topPullerName = '-', topPullerVal = 0;
+
+            roster.forEach(b => {
+                const t = computeBaristaMonthlyTotals(activeMonth, b.id);
+                totalShift += t.shift;
+                totalFull += t.full;
+                totalEvent += t.event;
+                totalPulling += t.pullingShifts;
+                if (t.pullingShifts > topPullerVal) {
+                    topPullerVal = t.pullingShifts;
+                    topPullerName = b.name;
+                }
+            });
+
+            totalPulling = Math.round(totalPulling * 10) / 10;
+            const grandTotal = Math.round((totalShift + totalFull + totalEvent + totalPulling) * 10) / 10;
+
+            document.getElementById('statActiveBaristas').textContent = roster.length;
+            document.getElementById('statMonthShift').textContent = totalShift;
+            document.getElementById('statMonthFull').textContent = totalFull;
+            document.getElementById('statMonthEvent').textContent = totalEvent;
+            document.getElementById('statMonthPulling').textContent = formatShiftNum(totalPulling);
+            document.getElementById('topPullerMonthText').textContent = topPullerVal > 0
+                ? `Top: ${topPullerName} (${formatShiftNum(topPullerVal)})`
+                : 'Top: -';
+
+            document.getElementById('statMonthGrandTotal').textContent = formatShiftNum(grandTotal);
+            document.getElementById('statGrandTotalBreakdown').textContent =
+                `S(${totalShift}) + F(${totalFull}) + E(${totalEvent}) + P(${formatShiftNum(totalPulling)})`;
+        }
+
+        function getFilteredRoster() {
+            const branch = getCurrentBranch();
+            const roster = branch ? branch.roster : [];
+            const q = document.getElementById('searchBaristaInput').value.toLowerCase().trim();
+            if (!q) return roster;
+            return roster.filter(b =>
+                b.name.toLowerCase().includes(q) || (b.role || '').toLowerCase().includes(q)
+            );
+        }
+
+        function renderActiveView() {
+            const branch = getCurrentBranch();
+            const roster = branch ? branch.roster : [];
+            const emptyBanner = document.getElementById('emptyRosterBanner');
+            const matrixSec = document.getElementById('matrixViewSection');
+            const dailySec = document.getElementById('dailyViewSection');
+            const payrollSec = document.getElementById('payrollViewSection');
+
+            if (roster.length === 0) {
+                emptyBanner.classList.remove('hidden');
+                matrixSec.classList.add('hidden');
+                dailySec.classList.add('hidden');
+                payrollSec.classList.add('hidden');
+                return;
+            }
+
+            emptyBanner.classList.add('hidden');
+            matrixSec.classList.add('hidden');
+            dailySec.classList.add('hidden');
+            payrollSec.classList.add('hidden');
+
+            if (viewMode === 'matrix') {
+                matrixSec.classList.remove('hidden');
+                renderMonthlyMatrix();
+            } else if (viewMode === 'daily') {
+                dailySec.classList.remove('hidden');
+                renderDailyQuickView();
+            } else if (viewMode === 'payroll') {
+                payrollSec.classList.remove('hidden');
+                renderPayrollView();
+            }
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // VIEW 1: MATRIKS BULANAN (S, F, E, SK, I, A, O, PULL, TOTAL)
+        // =========================================================================
+        function renderMonthlyMatrix() {
+            const table = document.getElementById('monthlyMatrixTable');
+            const daysCount = getDaysInMonth(activeMonth);
+            const filteredBaristas = getFilteredRoster();
+
+            let dayHeadersHtml = '';
+            for (let d = 1; d <= daysCount; d++) {
+                const dow = getDayOfWeek(activeMonth, d);
+                const isWeekend = dow === 0 || dow === 6;
+                const bgClass = isWeekend ? 'bg-crema-100/80 text-crema-700' : 'bg-cream-50 text-espresso-800';
+                dayHeadersHtml += `
+                    <th class="px-1 py-2 text-center border-r border-cream-200 min-w-[42px] ${bgClass}">
+                        <div class="text-[10px] font-semibold opacity-75">${DAYS_SHORT_ID[dow]}</div>
+                        <div class="font-mono text-xs font-extrabold">${d}</div>
+                    </th>
+                `;
+            }
+
+            const theadHtml = `
+                <thead>
+                    <tr class="border-b border-cream-200 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider">
+                        <th class="sticky left-0 z-20 bg-espresso-900 text-cream-50 px-3 py-2.5 min-w-[170px] border-r border-espresso-700 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.2)]">Barista</th>
+                        ${dayHeadersHtml}
+                        <th class="px-1.5 py-2 text-center bg-amber-50 text-amber-900 border-l-2 border-cream-300 border-r border-cream-200 min-w-[36px]" title="Shift">S</th>
+                        <th class="px-1.5 py-2 text-center bg-emerald-50 text-emerald-900 border-r border-cream-200 min-w-[36px]" title="Full">F</th>
+                        <th class="px-1.5 py-2 text-center bg-indigo-50 text-indigo-900 border-r border-cream-200 min-w-[36px]" title="Event">E</th>
+                        <th class="px-1.5 py-2 text-center bg-yellow-50 text-yellow-900 border-r border-cream-200 min-w-[36px]" title="Sakit">SK</th>
+                        <th class="px-1.5 py-2 text-center bg-sky-50 text-sky-900 border-r border-cream-200 min-w-[36px]" title="Izin">I</th>
+                        <th class="px-1.5 py-2 text-center bg-rose-50 text-rose-800 border-r border-cream-200 min-w-[36px]" title="Alpha">A</th>
+                        <th class="px-1.5 py-2 text-center bg-slate-100 text-slate-800 border-r border-cream-200 min-w-[36px]" title="Off">O</th>
+                        <th class="px-2 py-2 text-center bg-crema-100 text-crema-700 border-r border-cream-200 min-w-[46px]" title="Pulling Shot">Pull</th>
+                        <th class="sticky right-0 z-20 bg-gradient-to-b from-crema-600 to-crema-700 text-white px-2.5 py-2 text-center min-w-[64px] border-l border-crema-400 shadow-[-3px_0_6px_-2px_rgba(35,23,18,0.25)]" title="Total Shift Keseluruhan">TOTAL</th>
+                    </tr>
+                </thead>
+            `;
+
+            let tbodyHtml = `<tbody class="divide-y divide-cream-200 text-xs">`;
+
+            if (filteredBaristas.length === 0) {
+                tbodyHtml += `
+                    <tr>
+                        <td colspan="${daysCount + 10}" class="py-10 text-center text-sm text-espresso-600">
+                            Tidak ada nama barista yang cocok dengan pencarian.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                let gS = 0, gF = 0, gE = 0, gSK = 0, gI = 0, gA = 0, gO = 0, gP = 0, gTot = 0;
+
+                filteredBaristas.forEach((barista, idx) => {
+                    const t = computeBaristaMonthlyTotals(activeMonth, barista.id);
+                    gS += t.shift; gF += t.full; gE += t.event;
+                    gSK += t.sakit; gI += t.izin; gA += t.alpha; gO += t.off;
+                    gP += t.pullingShifts; gTot += t.totalAllShifts;
+
+                    const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-cream-50/50';
+                    let cellsHtml = '';
+
+                    for (let d = 1; d <= daysCount; d++) {
+                        const dow = getDayOfWeek(activeMonth, d);
+                        const isWeekend = dow === 0 || dow === 6;
+                        const rec = getDayRecord(activeMonth, barista.id, d);
+                        const cellBg = isWeekend ? 'bg-crema-50/40' : '';
+
+                        let badgeHtml = `<span class="text-cream-300 text-[10px]">·</span>`;
+                        let tooltip = `${barista.name} — ${d} ${formatMonthTitle(activeMonth)}`;
+
+                        if (rec && (rec.status || rec.pullingShifts > 0)) {
+                            const st = rec.status ? STATUS_META[rec.status] : null;
+                            const pullBadge = rec.pullingShifts > 0
+                                ? `<span class="block text-[9px] font-mono font-extrabold text-crema-700 leading-none mt-0.5">${formatShiftNum(rec.pullingShifts)}p</span>`
+                                : '';
+
+                            badgeHtml = `
+                                <div class="inline-flex flex-col items-center justify-center w-full">
+                                    ${st ? `<span class="px-1.5 py-0.5 rounded border text-[10px] font-extrabold leading-none ${st.cls}">${st.code}</span>` : ''}
+                                    ${pullBadge}
+                                </div>
+                            `;
+                            tooltip += ` | ${st ? st.label : 'Tanpa Status'} | Pulling: ${formatShiftNum(rec.pullingShifts)}${rec.note ? ' | ' + rec.note : ''}`;
+                        }
+
+                        const attrs = isAdmin
+                            ? `onclick="openCellEditor('${barista.id}', ${d})" class="px-1 py-1.5 text-center border-r border-cream-200/80 cursor-pointer hover:bg-crema-100 transition-colors select-none ${cellBg}"`
+                            : `class="px-1 py-1.5 text-center border-r border-cream-200/80 select-none ${cellBg}"`;
+
+                        cellsHtml += `<td ${attrs} title="${escapeHtml(tooltip)}">${badgeHtml}</td>`;
+                    }
+
+                    tbodyHtml += `
+                        <tr class="${rowBg} hover:bg-crema-50/70 transition-colors">
+                            <td class="sticky left-0 z-10 ${rowBg} px-3 py-2 border-r border-cream-200 shadow-[2px_0_5px_-2px_rgba(35,23,18,0.08)]">
+                                <div class="font-extrabold text-espresso-950 truncate max-w-[150px]">${escapeHtml(barista.name)}</div>
+                                <div class="text-[10px] text-espresso-600 truncate">${escapeHtml(barista.role || 'Barista')}</div>
+                            </td>
+                            ${cellsHtml}
+                            <td class="px-1.5 py-2 text-center font-mono font-bold bg-amber-50/70 text-amber-800 border-l-2 border-cream-300 border-r border-cream-200">${t.shift}</td>
+                            <td class="px-1.5 py-2 text-center font-mono font-bold bg-emerald-50/70 text-emerald-800 border-r border-cream-200">${t.full}</td>
+                            <td class="px-1.5 py-2 text-center font-mono font-bold bg-indigo-50/70 text-indigo-800 border-r border-cream-200">${t.event}</td>
+                            <td class="px-1.5 py-2 text-center font-mono font-semibold bg-yellow-50/70 text-yellow-900 border-r border-cream-200">${t.sakit}</td>
+                            <td class="px-1.5 py-2 text-center font-mono font-semibold bg-sky-50/70 text-sky-900 border-r border-cream-200">${t.izin}</td>
+                            <td class="px-1.5 py-2 text-center font-mono font-semibold bg-rose-50/70 text-rose-700 border-r border-cream-200">${t.alpha}</td>
+                            <td class="px-1.5 py-2 text-center font-mono font-semibold bg-slate-100/80 text-slate-800 border-r border-cream-200">${t.off}</td>
+                            <td class="px-2 py-2 text-center font-mono font-extrabold bg-crema-100/70 text-crema-700 border-r border-cream-200">${formatShiftNum(t.pullingShifts)}</td>
+                            <td class="sticky right-0 z-10 bg-crema-100 text-espresso-950 font-mono text-xs sm:text-sm font-extrabold text-center px-2.5 py-2 border-l border-crema-300 shadow-[-3px_0_6px_-2px_rgba(35,23,18,0.12)]">
+                                ${formatShiftNum(t.totalAllShifts)}
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                gP = Math.round(gP * 10) / 10;
+                gTot = Math.round(gTot * 10) / 10;
+
+                tbodyHtml += `
+                    </tbody>
+                    <tfoot>
+                        <tr class="bg-espresso-900 text-cream-50 text-xs font-extrabold border-t-2 border-crema-500">
+                            <td class="sticky left-0 z-20 bg-espresso-900 px-3 py-2.5 border-r border-espresso-700">
+                                <span class="uppercase tracking-wider text-[11px] text-crema-200">Grand Total</span>
+                            </td>
+                            <td colspan="${daysCount}" class="px-3 py-2.5 text-right text-[11px] font-medium text-cream-200/80">
+                                Akumulasi Bulanan (${filteredBaristas.length} Barista) →
+                            </td>
+                            <td class="px-1.5 py-2.5 text-center font-mono bg-amber-950/60 text-amber-300 border-l-2 border-espresso-700 border-r border-espresso-800">${gS}</td>
+                            <td class="px-1.5 py-2.5 text-center font-mono bg-emerald-950/60 text-emerald-300 border-r border-espresso-800">${gF}</td>
+                            <td class="px-1.5 py-2.5 text-center font-mono bg-indigo-950/60 text-indigo-300 border-r border-espresso-800">${gE}</td>
+                            <td class="px-1.5 py-2.5 text-center font-mono bg-yellow-950/60 text-yellow-300 border-r border-espresso-800">${gSK}</td>
+                            <td class="px-1.5 py-2.5 text-center font-mono bg-sky-950/60 text-sky-300 border-r border-espresso-800">${gI}</td>
+                            <td class="px-1.5 py-2.5 text-center font-mono bg-rose-950/60 text-rose-300 border-r border-espresso-800">${gA}</td>
+                            <td class="px-1.5 py-2.5 text-center font-mono bg-slate-900 text-slate-200 border-r border-espresso-800">${gO}</td>
+                            <td class="px-2 py-2.5 text-center font-mono bg-crema-700/60 text-crema-100 border-r border-espresso-800">${formatShiftNum(gP)}</td>
+                            <td class="sticky right-0 z-20 bg-crema-600 text-white font-mono text-sm text-center px-2.5 py-2.5 border-l border-crema-400 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.4)]">
+                                ${formatShiftNum(gTot)}
+                            </td>
+                        </tr>
+                    </tfoot>
+                `;
+            }
+
+            table.innerHTML = theadHtml + tbodyHtml;
+        }
+
+        // =========================================================================
+        // CELL EDITOR MODAL
+        // =========================================================================
+        function openCellEditor(baristaId, day) {
+            if (!requireAdmin('mengubah data kehadiran')) return;
+            const branch = getCurrentBranch();
+            const barista = branch?.roster.find(b => b.id === baristaId);
+            if (!barista) return;
+
+            const rec = getDayRecord(activeMonth, baristaId, day) || { status: null, pullingShifts: 0, note: '' };
+            editingCellContext = {
+                baristaId,
+                day,
+                status: rec.status || null,
+                pullingShifts: rec.pullingShifts || 0,
+                note: rec.note || ''
+            };
+
+            const dow = getDayOfWeek(activeMonth, day);
+            document.getElementById('cellModalDateBadge').textContent = `${DAYS_SHORT_ID[dow]}, ${day} ${formatMonthTitle(activeMonth)}`;
+            document.getElementById('cellModalBaristaName').textContent = barista.name;
+            document.getElementById('cellModalBaristaRole').textContent = `${barista.role || 'Barista'} • ${branch.name}`;
+            document.getElementById('cellPullingInput').value = editingCellContext.pullingShifts;
+            document.getElementById('cellNoteInput').value = editingCellContext.note;
+
+            renderModalStatusButtons();
+            const modal = document.getElementById('cellEditorModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function renderModalStatusButtons() {
+            const container = document.getElementById('cellStatusButtons');
+            container.innerHTML = Object.entries(STATUS_META).map(([key, meta]) => {
+                const isSelected = editingCellContext?.status === key;
+                const cls = isSelected
+                    ? meta.activeBtn
+                    : 'bg-cream-50 text-espresso-800 border-cream-200 hover:bg-cream-100';
+                return `
+                    <button type="button" onclick="selectModalStatus('${key}')"
+                        class="px-2.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${cls}">
+                        ${meta.label} (${meta.code})
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectModalStatus(statusKey) {
+            if (!editingCellContext) return;
+            editingCellContext.status = editingCellContext.status === statusKey ? null : statusKey;
+            renderModalStatusButtons();
+        }
+
+        function adjustModalPulling(delta) {
+            const input = document.getElementById('cellPullingInput');
+            const cur = parseFloat(input.value) || 0;
+            input.value = Math.max(0, Math.round((cur + delta) * 10) / 10);
+        }
+
+        function setModalPulling(val) {
+            document.getElementById('cellPullingInput').value = val;
+        }
+
+        function closeCellEditor() {
+            const modal = document.getElementById('cellEditorModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            editingCellContext = null;
+        }
+
+        function saveCellEditor() {
+            if (!editingCellContext || !requireAdmin('menyimpan perubahan')) return;
+            setDayRecord(activeMonth, editingCellContext.baristaId, editingCellContext.day, {
+                status: editingCellContext.status,
+                pullingShifts: parseFloat(document.getElementById('cellPullingInput').value) || 0,
+                note: document.getElementById('cellNoteInput').value
+            });
+            closeCellEditor();
+            renderAll();
+            showToast('Data tanggal berhasil diperbarui.');
+        }
+
+        function clearCellEntry() {
+            if (!editingCellContext || !requireAdmin('menghapus entri')) return;
+            setDayRecord(activeMonth, editingCellContext.baristaId, editingCellContext.day, {
+                status: null,
+                pullingShifts: 0,
+                note: ''
+            });
+            closeCellEditor();
+            renderAll();
+            showToast('Catatan tanggal dikosongkan.');
+        }
+
+        // =========================================================================
+        // VIEW 2: INPUT HARIAN CEPAT
+        // =========================================================================
+        function renderDailyQuickView() {
+            const daysCount = getDaysInMonth(activeMonth);
+            const dow = getDayOfWeek(activeMonth, selectedDay);
+            const fullDateText = `${DAYS_SHORT_ID[dow]}, ${selectedDay} ${formatMonthTitle(activeMonth)}`;
+
+            document.getElementById('dailySelectedFullDate').textContent = fullDateText;
+            document.getElementById('dailyListHeaderDate').textContent = fullDateText;
+
+            const pillsEl = document.getElementById('dayPillsContainer');
+            let pillsHtml = '';
+            for (let d = 1; d <= daysCount; d++) {
+                const isSelected = d === selectedDay;
+                const dDow = getDayOfWeek(activeMonth, d);
+                const isWeekend = dDow === 0 || dDow === 6;
+
+                let cls = 'px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold border transition-all cursor-pointer ';
+                if (isSelected) cls += 'bg-espresso-900 text-white border-espresso-900 shadow-xs';
+                else if (isWeekend) cls += 'bg-crema-100/70 text-crema-700 border-crema-200 hover:bg-crema-200/70';
+                else cls += 'bg-cream-50 text-espresso-800 border-cream-200 hover:bg-cream-100';
+
+                pillsHtml += `<button type="button" onclick="selectQuickDay(${d})" class="${cls}">${d}</button>`;
+            }
+            pillsEl.innerHTML = pillsHtml;
+
+            const listEl = document.getElementById('dailyQuickListContainer');
+            const filteredBaristas = getFilteredRoster();
+
+            if (filteredBaristas.length === 0) {
+                listEl.innerHTML = `<div class="p-8 text-center text-sm text-espresso-600">Tidak ada barista yang cocok dengan pencarian.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filteredBaristas.map(barista => {
+                const rec = getDayRecord(activeMonth, barista.id, selectedDay) || { status: null, pullingShifts: 0, note: '' };
+                const monthTotals = computeBaristaMonthlyTotals(activeMonth, barista.id);
+
+                const statusBtns = Object.entries(STATUS_META).map(([key, meta]) => {
+                    const isSel = rec.status === key;
+                    const cls = isSel ? meta.activeBtn : 'bg-cream-50 text-espresso-800 border-cream-200 hover:bg-cream-100';
+                    return `<button type="button" onclick="quickToggleDayStatus('${barista.id}', '${key}')" class="px-2 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${cls}">${meta.label}</button>`;
+                }).join('');
+
+                return `
+                    <div class="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-cream-50/70 transition-colors">
+                        <div class="min-w-[180px]">
+                            <div class="font-extrabold text-sm text-espresso-950">${escapeHtml(barista.name)}</div>
+                            <div class="text-xs text-espresso-600 flex items-center gap-2 mt-0.5">
+                                <span>${escapeHtml(barista.role || 'Barista')}</span>
+                                <span class="px-2 py-0.5 rounded bg-crema-100 text-crema-700 font-mono text-[10px] font-extrabold">
+                                    Total: ${formatShiftNum(monthTotals.totalAllShifts)} shf
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-1">${statusBtns}</div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-bold text-espresso-700">Pulling:</span>
+                            <div class="inline-flex items-center bg-cream-50 border border-cream-200 rounded-xl p-1 gap-1">
+                                <button type="button" onclick="quickAdjustPulling('${barista.id}', -0.5)" class="px-2 h-7 rounded-lg bg-white border border-cream-200 text-xs font-bold hover:bg-cream-100 cursor-pointer">-0.5</button>
+                                <span class="w-10 text-center font-mono text-xs font-extrabold text-espresso-950">${formatShiftNum(rec.pullingShifts)}</span>
+                                <button type="button" onclick="quickAdjustPulling('${barista.id}', 0.5)" class="px-2 h-7 rounded-lg bg-white border border-cream-200 text-xs font-bold hover:bg-cream-100 cursor-pointer">+0.5</button>
+                                <button type="button" onclick="quickAdjustPulling('${barista.id}', 1)" class="px-2 h-7 rounded-lg bg-espresso-900 text-white text-xs font-bold hover:bg-espresso-800 cursor-pointer">+1</button>
+                            </div>
+                        </div>
+
+                        <div class="flex-1 max-w-xs">
+                            <input type="text" value="${escapeHtml(rec.note || '')}" placeholder="Catatan..."
+                                oninput="quickUpdateNote('${barista.id}', this.value)"
+                                class="w-full px-3 py-1.5 bg-cream-50 border border-cream-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-crema-500 focus:bg-white">
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectQuickDay(day) {
+            selectedDay = day;
+            renderDailyQuickView();
+        }
+
+        function stepSelectedDay(delta) {
+            const maxDays = getDaysInMonth(activeMonth);
+            selectedDay = Math.min(maxDays, Math.max(1, selectedDay + delta));
+            renderDailyQuickView();
+        }
+
+        function quickToggleDayStatus(baristaId, statusKey) {
+            if (!requireAdmin('mengubah status harian')) return;
+            const rec = getDayRecord(activeMonth, baristaId, selectedDay) || { status: null, pullingShifts: 0, note: '' };
+            setDayRecord(activeMonth, baristaId, selectedDay, {
+                status: rec.status === statusKey ? null : statusKey,
+                pullingShifts: rec.pullingShifts,
+                note: rec.note
+            });
+            renderAll();
+        }
+
+        function quickAdjustPulling(baristaId, delta) {
+            if (!requireAdmin('mengubah shift pulling')) return;
+            const rec = getDayRecord(activeMonth, baristaId, selectedDay) || { status: null, pullingShifts: 0, note: '' };
+            setDayRecord(activeMonth, baristaId, selectedDay, {
+                status: rec.status,
+                pullingShifts: Math.max(0, Math.round(((parseFloat(rec.pullingShifts) || 0) + delta) * 10) / 10),
+                note: rec.note
+            });
+            renderAll();
+        }
+
+        function quickUpdateNote(baristaId, noteVal) {
+            if (!isAdmin) return;
+            const rec = getDayRecord(activeMonth, baristaId, selectedDay) || { status: null, pullingShifts: 0, note: '' };
+            setDayRecord(activeMonth, baristaId, selectedDay, {
+                status: rec.status,
+                pullingShifts: rec.pullingShifts,
+                note: noteVal
+            });
+        }
+
+        function markAllShiftForSelectedDay() {
+            if (!requireAdmin('menandai semua shift')) return;
+            const branch = getCurrentBranch();
+            if (!branch) return;
+            branch.roster.forEach(b => {
+                const rec = getDayRecord(activeMonth, b.id, selectedDay) || { status: null, pullingShifts: 0, note: '' };
+                setDayRecord(activeMonth, b.id, selectedDay, {
+                    status: 'shift',
+                    pullingShifts: rec.pullingShifts,
+                    note: rec.note
+                });
+            });
+            renderAll();
+            showToast(`Semua barista di ${branch.name} ditandai Shift pada tanggal ${selectedDay}.`);
+        }
+
+        // =========================================================================
+        // MASTER ROSTER MODAL (STATUS POSISI LANGSUNG DIATUR)
+        // =========================================================================
+        function openRosterModal() {
+            if (!requireAdmin('mengelola Master Roster')) return;
+            const branch = getCurrentBranch();
+            if (branch) {
+                document.getElementById('modalBranchTitle').textContent = branch.name;
+            }
+            renderMasterRosterList();
+            const modal = document.getElementById('rosterModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeRosterModal() {
+            const modal = document.getElementById('rosterModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleRoleSelectChange(selectId, customInputId) {
+            const sel = document.getElementById(selectId);
+            const inp = document.getElementById(customInputId);
+            if (!sel || !inp) return;
+            const wrap = inp.parentElement;
+            if (sel.value === '__custom__') {
+                wrap.classList.remove('hidden');
+                inp.focus();
+            } else {
+                wrap.classList.add('hidden');
+            }
+        }
+
+        function resolveRoleFromControls(selectId, customInputId, fallback = 'Barista') {
+            const sel = document.getElementById(selectId);
+            const inp = document.getElementById(customInputId);
+            if (!sel) return fallback;
+            if (sel.value === '__custom__') {
+                return (inp?.value || '').trim() || fallback;
+            }
+            return sel.value || fallback;
+        }
+
+        function renderMasterRosterList() {
+            const listEl = document.getElementById('masterRosterList');
+            const branch = getCurrentBranch();
+            const roster = branch ? branch.roster : [];
+            document.getElementById('modalRosterCount').textContent = roster.length;
+
+            if (roster.length === 0) {
+                listEl.innerHTML = `<div class="p-6 text-center text-xs text-espresso-600">Belum ada barista di cabang ini.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = roster.map((b, i) => {
+                const isPreset = PRESET_ROLES.includes(b.role);
+                const roleOptions = PRESET_ROLES.map(r =>
+                    `<option value="${escapeHtml(r)}" ${b.role === r ? 'selected' : ''}>${escapeHtml(r)}</option>`
+                ).join('') + (!isPreset && b.role ? `<option value="${escapeHtml(b.role)}" selected>${escapeHtml(b.role)}</option>` : '');
+
+                return `
+                    <div class="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-cream-50">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="font-mono text-xs text-espresso-500">#${i + 1}</span>
+                            <span class="font-bold text-xs sm:text-sm text-espresso-950 truncate">${escapeHtml(b.name)}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <select aria-label="Status posisi ${escapeHtml(b.name)}"
+                                onchange="updateBaristaRoleDirect('${b.id}', this.value)"
+                                class="px-2.5 py-1 bg-cream-50 border border-cream-300 rounded-lg text-xs font-bold text-espresso-900 cursor-pointer">
+                                ${roleOptions}
+                            </select>
+                            <button type="button" onclick="editCustomBaristaRole('${b.id}')" title="Ketik status posisi kustom"
+                                class="px-2 py-1 rounded-lg bg-cream-100 hover:bg-cream-200 text-espresso-800 text-[11px] font-bold cursor-pointer">
+                                Kustom
+                            </button>
+                            <button type="button" onclick="deleteMasterBarista('${b.id}')" title="Hapus dari roster"
+                                class="p-1.5 rounded-lg text-espresso-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function updateBaristaRoleDirect(baristaId, newRole) {
+            if (!requireAdmin('mengubah status posisi')) return;
+            const branch = getCurrentBranch();
+            const b = branch?.roster.find(item => item.id === baristaId);
+            if (!b) return;
+            b.role = newRole;
+            if (isHeadBarista(b) && (b.baseSalary || 0) === 0) {
+                b.baseSalary = state.payrollDefaults.headBaseSalary;
+            }
+            saveState();
+            renderAll();
+            showToast(`Posisi "${b.name}" diubah menjadi ${newRole}.`);
+        }
+
+        function editCustomBaristaRole(baristaId) {
+            if (!requireAdmin('mengubah status posisi')) return;
+            const branch = getCurrentBranch();
+            const b = branch?.roster.find(item => item.id === baristaId);
+            if (!b) return;
+            const custom = prompt(`Masukkan status posisi baru untuk ${b.name}:`, b.role || 'Barista');
+            if (custom && custom.trim()) {
+                b.role = custom.trim();
+                saveState();
+                renderMasterRosterList();
+                renderAll();
+                showToast(`Posisi "${b.name}" diperbarui menjadi "${b.role}".`);
+            }
+        }
+
+        function bulkAddMasterBaristas() {
+            if (!requireAdmin('import banyak barista')) return;
+            const branch = getCurrentBranch();
+            if (!branch) return;
+
+            const textarea = document.getElementById('masterBulkTextarea');
+            const defaultRole = resolveRoleFromControls('bulkRoleSelect', 'bulkCustomRoleInput', 'Barista');
+            const lines = textarea.value
+                .split(/[\n,]+/)
+                .map(s => s.replace(/^\d+[\.\)\-]\s*/, '').trim())
+                .filter(Boolean);
+
+            if (lines.length === 0) {
+                showToast('Masukkan minimal satu nama barista.', 'warning');
+                return;
+            }
+
+            const d = state.payrollDefaults;
+            lines.forEach(entry => {
+                const parts = entry.split(/\s+-\s+/);
+                const name = parts[0].trim();
+                const role = (parts[1] && parts[1].trim()) ? parts[1].trim() : defaultRole;
+                const head = role.toLowerCase().includes('head');
+                branch.roster.push({
+                    id: generateId(),
+                    name,
+                    role,
+                    baseSalary: head ? d.headBaseSalary : 0,
+                    rates: { shift: head ? 0 : d.shift, full: head ? 0 : d.full, event: d.event, pulling: d.pulling },
+                    mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent },
+                    overtimeRate: d.overtimePerHour,
+                    headExtraRate: d.headExtraDayPerDay,
+                    headExtraMealRate: d.headExtraMealPerDay
+                });
+            });
+
+            textarea.value = '';
+            document.getElementById('bulkCustomRoleInput').value = '';
+            saveState();
+            renderMasterRosterList();
+            renderAll();
+            showToast(`${lines.length} barista ditambahkan ke ${branch.name}.`);
+        }
+
+        function deleteMasterBarista(id) {
+            if (!requireAdmin('menghapus barista')) return;
+            const branch = getCurrentBranch();
+            if (!branch) return;
+            const idx = branch.roster.findIndex(b => b.id === id);
+            if (idx !== -1) {
+                const name = branch.roster[idx].name;
+                branch.roster.splice(idx, 1);
+                saveState();
+                renderMasterRosterList();
+                renderAll();
+                showToast(`"${name}" dihapus dari ${branch.name}.`);
+            }
+        }
+
+        // =========================================================================
+        // VIEW 3: KALKULASI GAJI & UANG MAKAN TERPISAH
+        // =========================================================================
+        function getBaristaRates(barista) {
+            const d = state.payrollDefaults;
+            const head = isHeadBarista(barista);
+            return {
+                shift: barista.rates?.shift ?? (head ? 0 : d.shift),
+                full: barista.rates?.full ?? (head ? 0 : d.full),
+                event: barista.rates?.event ?? d.event,
+                pulling: barista.rates?.pulling ?? d.pulling
+            };
+        }
+
+        function getBaristaMealRates(barista) {
+            const d = state.payrollDefaults;
+            return {
+                shift: barista.mealRates?.shift ?? d.mealShift,
+                full: barista.mealRates?.full ?? d.mealFull,
+                event: barista.mealRates?.event ?? d.mealEvent
+            };
+        }
+
+        function getBaristaPayrollAdjustment(yearMonth, baristaId) {
+            const branch = getCurrentBranch();
+            return branch?.payrollAdjustments?.[yearMonth]?.[baristaId] || {
+                overtimeHours: 0,
+                headExtraDaysOverride: null,
+                manualPayShift: null,
+                manualPayFull: null,
+                manualPayEvent: null,
+                manualPayPulling: null,
+                manualMealShift: null,
+                manualMealFull: null,
+                manualMealEvent: null,
+                manualMealHeadExtra: null,
+                bonus: 0,
+                deduction: 0,
+                note: ''
+            };
+        }
+
+        function ensureAdjustmentObject(baristaId) {
+            const branch = getCurrentBranch();
+            if (!branch) return null;
+            if (!branch.payrollAdjustments[activeMonth]) branch.payrollAdjustments[activeMonth] = {};
+            if (!branch.payrollAdjustments[activeMonth][baristaId]) {
+                branch.payrollAdjustments[activeMonth][baristaId] = {
+                    overtimeHours: 0,
+                    headExtraDaysOverride: null,
+                    manualPayShift: null,
+                    manualPayFull: null,
+                    manualPayEvent: null,
+                    manualPayPulling: null,
+                    manualMealShift: null,
+                    manualMealFull: null,
+                    manualMealEvent: null,
+                    manualMealHeadExtra: null,
+                    bonus: 0,
+                    deduction: 0,
+                    note: ''
+                };
+            }
+            return branch.payrollAdjustments[activeMonth][baristaId];
+        }
+
+        function computeBaristaPayroll(yearMonth, barista) {
+            const d = state.payrollDefaults;
+            const totals = computeBaristaMonthlyTotals(yearMonth, barista.id);
+            const rates = getBaristaRates(barista);
+            const mealRates = getBaristaMealRates(barista);
+            const adj = getBaristaPayrollAdjustment(yearMonth, barista.id);
+            const isHead = isHeadBarista(barista);
+
+            const baseSalary = isHead
+                ? Math.max(0, Math.round(Number(barista.baseSalary ?? d.headBaseSalary) || 0))
+                : 0;
+
+            const expectedOffDays = getWeeksInMonth(yearMonth);
+            const autoHeadExtraDays = isHead ? Math.max(0, expectedOffDays - totals.off) : 0;
+            const isHeadExtraManual = isHead && adj.headExtraDaysOverride !== null && adj.headExtraDaysOverride !== undefined;
+            const headExtraDays = isHead
+                ? (isHeadExtraManual ? Math.max(0, Number(adj.headExtraDaysOverride) || 0) : autoHeadExtraDays)
+                : 0;
+
+            const headExtraRate = Math.max(0, Math.round(Number(barista.headExtraRate ?? d.headExtraDayPerDay) || 0));
+            const headExtraMealRate = Math.max(0, Math.round(Number(barista.headExtraMealRate ?? d.headExtraMealPerDay) || 0));
+            const overtimeRate = Math.max(0, Math.round(Number(barista.overtimeRate ?? d.overtimePerHour) || 0));
+
+            const autoPayShift = Math.round(totals.shift * rates.shift);
+            const payShift = adj.manualPayShift !== null && adj.manualPayShift !== undefined
+                ? Math.max(0, Math.round(Number(adj.manualPayShift) || 0))
+                : autoPayShift;
+
+            const autoPayFull = Math.round(totals.full * rates.full);
+            const payFull = adj.manualPayFull !== null && adj.manualPayFull !== undefined
+                ? Math.max(0, Math.round(Number(adj.manualPayFull) || 0))
+                : autoPayFull;
+
+            const autoPayEvent = Math.round(totals.event * rates.event);
+            const payEvent = adj.manualPayEvent !== null && adj.manualPayEvent !== undefined
+                ? Math.max(0, Math.round(Number(adj.manualPayEvent) || 0))
+                : autoPayEvent;
+
+            const autoPayPulling = Math.round(totals.pullingShifts * rates.pulling);
+            const payPulling = adj.manualPayPulling !== null && adj.manualPayPulling !== undefined
+                ? Math.max(0, Math.round(Number(adj.manualPayPulling) || 0))
+                : autoPayPulling;
+
+            const payHeadExtra = Math.round(headExtraDays * headExtraRate);
+            const payOvertime = Math.round((Number(adj.overtimeHours) || 0) * overtimeRate);
+
+            const autoMealShift = Math.round(totals.shift * mealRates.shift);
+            const mealShiftTotal = adj.manualMealShift !== null && adj.manualMealShift !== undefined
+                ? Math.max(0, Math.round(Number(adj.manualMealShift) || 0))
+                : autoMealShift;
+
+            const autoMealFull = Math.round(totals.full * mealRates.full);
+            const mealFullTotal = adj.manualMealFull !== null && adj.manualMealFull !== undefined
+                ? Math.max(0, Math.round(Number(adj.manualMealFull) || 0))
+                : autoMealFull;
+
+            const autoMealEvent = Math.round(totals.event * mealRates.event);
+            const mealEventTotal = adj.manualMealEvent !== null && adj.manualMealEvent !== undefined
+                ? Math.max(0, Math.round(Number(adj.manualMealEvent) || 0))
+                : autoMealEvent;
+
+            const autoMealHeadExtra = Math.round(headExtraDays * headExtraMealRate);
+            const mealHeadExtra = isHead
+                ? (adj.manualMealHeadExtra !== null && adj.manualMealHeadExtra !== undefined
+                    ? Math.max(0, Math.round(Number(adj.manualMealHeadExtra) || 0))
+                    : autoMealHeadExtra)
+                : 0;
+
+            const totalMeal = mealShiftTotal + mealFullTotal + mealEventTotal + mealHeadExtra;
+            const grossPay = baseSalary + payShift + payFull + payEvent + payPulling + payHeadExtra + payOvertime + totalMeal;
+
+            const bonus = Math.max(0, Math.round(Number(adj.bonus) || 0));
+            const deduction = Math.max(0, Math.round(Number(adj.deduction) || 0));
+            const netPay = Math.max(0, grossPay + bonus - deduction);
+
+            return {
+                isHead,
+                expectedOffDays,
+                autoHeadExtraDays,
+                headExtraDays,
+                isHeadExtraManual,
+                totals,
+                adj: {
+                    ...adj,
+                    overtimeHours: Number(adj.overtimeHours) || 0,
+                    bonus,
+                    deduction,
+                    note: adj.note || ''
+                },
+                baseSalary,
+                rates,
+                mealRates,
+                overtimeRate,
+                headExtraRate,
+                headExtraMealRate,
+                autoPayShift,
+                payShift,
+                autoPayFull,
+                payFull,
+                autoPayEvent,
+                payEvent,
+                autoPayPulling,
+                payPulling,
+                payHeadExtra,
+                payOvertime,
+                autoMealShift,
+                mealShiftTotal,
+                autoMealFull,
+                mealFullTotal,
+                autoMealEvent,
+                mealEventTotal,
+                autoMealHeadExtra,
+                mealHeadExtra,
+                totalMeal,
+                grossPay,
+                netPay
+            };
+        }
+
+        function updateBaristaBaseSalary(baristaId, value) {
+            if (!isAdmin) return;
+            const b = getCurrentBranch()?.roster.find(item => item.id === baristaId);
+            if (!b) return;
+            b.baseSalary = Math.max(0, parseInt(value, 10) || 0);
+            saveState();
+            renderPayrollView();
+        }
+
+        function updateBaristaRate(baristaId, rateKey, value) {
+            if (!isAdmin) return;
+            const b = getCurrentBranch()?.roster.find(item => item.id === baristaId);
+            if (!b) return;
+            if (!b.rates) b.rates = getBaristaRates(b);
+            b.rates[rateKey] = Math.max(0, parseInt(value, 10) || 0);
+            saveState();
+            renderPayrollView();
+        }
+
+        function updateBaristaMealRate(baristaId, mealKey, value) {
+            if (!isAdmin) return;
+            const b = getCurrentBranch()?.roster.find(item => item.id === baristaId);
+            if (!b) return;
+            if (!b.mealRates) b.mealRates = getBaristaMealRates(b);
+            b.mealRates[mealKey] = Math.max(0, parseInt(value, 10) || 0);
+            saveState();
+            renderPayrollView();
+        }
+
+        function updateBaristaHeadExtraMealRate(baristaId, value) {
+            if (!isAdmin) return;
+            const b = getCurrentBranch()?.roster.find(item => item.id === baristaId);
+            if (!b) return;
+            b.headExtraMealRate = Math.max(0, parseInt(value, 10) || 0);
+            saveState();
+            renderPayrollView();
+        }
+
+        function updateBaristaOvertimeHours(baristaId, value) {
+            if (!isAdmin) return;
+            const adj = ensureAdjustmentObject(baristaId);
+            if (!adj) return;
+            adj.overtimeHours = Math.max(0, Math.round((parseFloat(value) || 0) * 10) / 10);
+            saveState();
+            renderPayrollView();
+        }
+
+        function updateBaristaHeadExtraDays(baristaId, value) {
+            if (!isAdmin) return;
+            const adj = ensureAdjustmentObject(baristaId);
+            if (!adj) return;
+            adj.headExtraDaysOverride = (value === '' || value === null)
+                ? null
+                : Math.max(0, Math.round((parseFloat(value) || 0) * 10) / 10);
+            saveState();
+            renderPayrollView();
+        }
+
+        function resetBaristaHeadExtraAuto(baristaId) {
+            if (!requireAdmin('mengembalikan hari lebih ke otomatis')) return;
+            const adj = ensureAdjustmentObject(baristaId);
+            if (!adj) return;
+            adj.headExtraDaysOverride = null;
+            saveState();
+            renderPayrollView();
+            showToast('Hari lebih Head Barista dikembalikan ke hitung otomatis.');
+        }
+
+        function updateManualComponentPay(baristaId, field, value) {
+            if (!isAdmin) return;
+            const adj = ensureAdjustmentObject(baristaId);
+            if (!adj) return;
+            adj[field] = (value === '' || value === null)
+                ? null
+                : Math.max(0, parseInt(value, 10) || 0);
+            saveState();
+            renderPayrollView();
+        }
+
+        function resetManualComponentPay(baristaId, field) {
+            if (!requireAdmin('mengembalikan nominal ke otomatis')) return;
+            const adj = ensureAdjustmentObject(baristaId);
+            if (!adj) return;
+            adj[field] = null;
+            saveState();
+            renderPayrollView();
+        }
+
+        function updateBaristaAdjustment(baristaId, field, value) {
+            if (!isAdmin) return;
+            const adj = ensureAdjustmentObject(baristaId);
+            if (!adj) return;
+            if (field === 'note') adj.note = value;
+            else adj[field] = Math.max(0, parseInt(value, 10) || 0);
+            saveState();
+            renderPayrollView();
+        }
+
+        function applyDefaultRatesToAll() {
+            if (!requireAdmin('menerapkan tarif standar')) return;
+            const branch = getCurrentBranch();
+            if (!branch) return;
+            const d = state.payrollDefaults;
+
+            branch.roster.forEach(b => {
+                const head = isHeadBarista(b);
+                b.baseSalary = head ? d.headBaseSalary : 0;
+                b.rates = { shift: head ? 0 : d.shift, full: head ? 0 : d.full, event: d.event, pulling: d.pulling };
+                b.mealRates = { shift: d.mealShift, full: d.mealFull, event: d.mealEvent };
+                b.overtimeRate = d.overtimePerHour;
+                b.headExtraRate = d.headExtraDayPerDay;
+                b.headExtraMealRate = d.headExtraMealPerDay;
+            });
+
+            saveState();
+            renderPayrollView();
+            showToast(`Tarif standar diterapkan ke seluruh barista di ${branch.name}.`);
+        }
+
+        function renderPayrollView() {
+            const table = document.getElementById('payrollTable');
+            const bannerEl = document.getElementById('payrollGrandTotalBanner');
+            const monthLabelEl = document.getElementById('payrollMonthLabel');
+            if (!table) return;
+
+            const branch = getCurrentBranch();
+            const allRoster = Array.isArray(branch?.roster) ? branch.roster : [];
+            const rawFiltered = getFilteredRoster();
+            const filteredBaristas = Array.isArray(rawFiltered) ? rawFiltered : allRoster;
+
+            if (monthLabelEl) monthLabelEl.textContent = formatMonthTitle(activeMonth);
+
+            let bannerNet = 0;
+            allRoster.forEach(b => {
+                bannerNet += computeBaristaPayroll(activeMonth, b).netPay;
+            });
+            if (bannerEl) bannerEl.textContent = formatRupiah(bannerNet);
+
+            const theadHtml = `
+                <thead>
+                    <tr class="bg-espresso-900 text-cream-50 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider border-b border-espresso-700">
+                        <th class="sticky left-0 z-20 bg-espresso-900 px-3 py-3 min-w-[175px] border-r border-espresso-700">Barista</th>
+                        <th class="px-3 py-3 min-w-[135px] bg-cream-950/60 text-crema-200 border-r border-espresso-800">Pokok Head</th>
+                        <th class="px-3 py-3 min-w-[155px] bg-amber-950/70 text-amber-200 border-r border-espresso-800">Shift (S)</th>
+                        <th class="px-3 py-3 min-w-[155px] bg-emerald-950/70 text-emerald-200 border-r border-espresso-800">Full (F)</th>
+                        <th class="px-3 py-3 min-w-[155px] bg-indigo-950/70 text-indigo-200 border-r border-espresso-800">Event (E)</th>
+                        <th class="px-3 py-3 min-w-[155px] bg-crema-800/80 text-crema-100 border-r border-espresso-800">Pulling</th>
+                        <th class="px-3 py-3 min-w-[165px] bg-purple-950/70 text-purple-200 border-r border-espresso-800">Hari Lebih Head</th>
+                        <th class="px-3 py-3 min-w-[145px] bg-sky-950/70 text-sky-200 border-r border-espresso-800">Lembur (Jam)</th>
+                        <th class="px-3 py-3 min-w-[150px] bg-orange-950/70 text-orange-200 border-r border-espresso-800">Makan Shift</th>
+                        <th class="px-3 py-3 min-w-[150px] bg-orange-950/70 text-orange-200 border-r border-espresso-800">Makan Full</th>
+                        <th class="px-3 py-3 min-w-[150px] bg-orange-950/70 text-orange-200 border-r border-espresso-800">Makan Event</th>
+                        <th class="px-3 py-3 min-w-[160px] bg-orange-950/70 text-orange-200 border-r border-espresso-800">Makan Hari Lebih Head</th>
+                        <th class="px-3 py-3 min-w-[115px] border-r border-espresso-800">Bonus / Tip</th>
+                        <th class="px-3 py-3 min-w-[115px] border-r border-espresso-800">Potongan</th>
+                        <th class="px-3 py-3 min-w-[130px] border-r border-espresso-800">Catatan</th>
+                        <th class="sticky right-0 z-20 bg-gradient-to-b from-emerald-600 to-emerald-700 text-white px-3.5 py-3 text-right min-w-[145px] border-l border-emerald-400 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.35)]">Gaji Bersih</th>
+                    </tr>
+                </thead>
+            `;
+
+            let tbodyHtml = `<tbody class="divide-y divide-cream-200">`;
+            let sumBase = 0, sumShift = 0, sumFull = 0, sumEvent = 0, sumPull = 0;
+            let sumHeadExtra = 0, sumOvertime = 0;
+            let sumMealShift = 0, sumMealFull = 0, sumMealEvent = 0, sumMealHeadExtra = 0;
+            let sumBonus = 0, sumDed = 0, sumNet = 0;
+
+            if (filteredBaristas.length === 0) {
+                tbodyHtml += `
+                    <tr>
+                        <td colspan="16" class="py-10 text-center text-sm text-espresso-600">
+                            Belum ada data barista pada cabang ini atau tidak cocok dengan filter pencarian.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                filteredBaristas.forEach((barista, idx) => {
+                    const p = computeBaristaPayroll(activeMonth, barista);
+                    sumBase += p.baseSalary;
+                    sumShift += p.payShift;
+                    sumFull += p.payFull;
+                    sumEvent += p.payEvent;
+                    sumPull += p.payPulling;
+                    sumHeadExtra += p.payHeadExtra;
+                    sumOvertime += p.payOvertime;
+                    sumMealShift += p.mealShiftTotal;
+                    sumMealFull += p.mealFullTotal;
+                    sumMealEvent += p.mealEventTotal;
+                    sumMealHeadExtra += p.mealHeadExtra;
+                    sumBonus += p.adj.bonus;
+                    sumDed += p.adj.deduction;
+                    sumNet += p.netPay;
+
+                    const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-cream-50/60';
+
+                    const renderManualPayBox = (field, currentPay, autoPay, rateVal, unitLabel, accentCls, inputBorderCls, rateKey) => {
+                        const isManual = p.adj[field] !== null && p.adj[field] !== undefined;
+                        return `
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between text-[10px] font-bold">
+                                    <span>${unitLabel}</span>
+                                    <span class="font-mono font-extrabold ${accentCls}">${formatRupiah(currentPay)}</span>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <input type="number" min="0" step="1000" value="${rateVal}" title="Tarif satuan"
+                                        onchange="updateBaristaRate('${barista.id}', '${rateKey}', this.value)"
+                                        class="w-1/2 px-1.5 py-1 bg-white border ${inputBorderCls} rounded font-mono text-[11px] font-bold">
+                                    <input type="number" min="0" step="5000" value="${isManual ? p.adj[field] : ''}" placeholder="Manual" title="Override nominal manual (kosongkan untuk otomatis ${formatRupiah(autoPay)})"
+                                        onchange="updateManualComponentPay('${barista.id}', '${field}', this.value)"
+                                        class="w-1/2 px-1.5 py-1 ${isManual ? 'bg-amber-50 border-amber-400 text-amber-950' : 'bg-cream-50 border-cream-200 text-espresso-700'} border rounded font-mono text-[11px] font-bold">
+                                </div>
+                                ${isManual ? `<button type="button" onclick="resetManualComponentPay('${barista.id}', '${field}')" class="text-[10px] font-bold text-crema-700 hover:underline cursor-pointer">↺ Auto (${formatRupiah(autoPay)})</button>` : ''}
+                            </div>
+                        `;
+                    };
+
+                    const renderMealBox = (manualField, currentVal, autoVal, rateVal, countLabel, mealRateKey) => {
+                        const isManual = p.adj[manualField] !== null && p.adj[manualField] !== undefined;
+                        return `
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between text-[10px] font-bold text-orange-900">
+                                    <span>${countLabel}</span>
+                                    <span class="font-mono font-extrabold">${formatRupiah(currentVal)}</span>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <input type="number" min="0" step="1000" value="${rateVal}" title="Tarif uang makan / hari"
+                                        onchange="updateBaristaMealRate('${barista.id}', '${mealRateKey}', this.value)"
+                                        class="w-1/2 px-1.5 py-1 bg-white border border-orange-200 rounded font-mono text-[11px] font-bold">
+                                    <input type="number" min="0" step="5000" value="${isManual ? p.adj[manualField] : ''}" placeholder="Manual" title="Override uang makan manual (kosongkan untuk otomatis ${formatRupiah(autoVal)})"
+                                        onchange="updateManualComponentPay('${barista.id}', '${manualField}', this.value)"
+                                        class="w-1/2 px-1.5 py-1 ${isManual ? 'bg-amber-50 border-amber-400 text-amber-950' : 'bg-white border-orange-200 text-orange-950'} border rounded font-mono text-[11px] font-bold">
+                                </div>
+                                ${isManual ? `<button type="button" onclick="resetManualComponentPay('${barista.id}', '${manualField}')" class="text-[10px] font-bold text-orange-700 hover:underline cursor-pointer">↺ Auto (${formatRupiah(autoVal)})</button>` : ''}
+                            </div>
+                        `;
+                    };
+
+                    const headExtraCell = p.isHead ? `
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between text-[10px] font-bold text-purple-900">
+                                <span>Off ${p.totals.off}/${p.expectedOffDays}w → ${formatShiftNum(p.headExtraDays)}h</span>
+                                <span class="font-mono font-extrabold">${formatRupiah(p.payHeadExtra)}</span>
+                            </div>
+                            <input type="number" min="0" step="0.5" value="${formatShiftNum(p.headExtraDays)}" title="Jumlah hari lebih Head Barista"
+                                onchange="updateBaristaHeadExtraDays('${barista.id}', this.value)"
+                                class="w-full px-1.5 py-1 bg-white border border-purple-300 rounded font-mono text-[11px] font-bold text-center">
+                            ${p.isHeadExtraManual
+                                ? `<button type="button" onclick="resetBaristaHeadExtraAuto('${barista.id}')" class="text-[10px] font-bold text-purple-700 hover:underline cursor-pointer">↺ Auto (${formatShiftNum(p.autoHeadExtraDays)}h)</button>`
+                                : `<span class="block text-[9px] text-purple-700/80">Otomatis dari jatah Off</span>`}
+                        </div>
+                    ` : `<span class="text-[11px] text-espresso-400 italic">Khusus Head Bar</span>`;
+
+                    const isHeadMealManual = p.adj.manualMealHeadExtra !== null && p.adj.manualMealHeadExtra !== undefined;
+                    const headExtraMealCell = p.isHead ? `
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between text-[10px] font-bold text-orange-900">
+                                <span>${formatShiftNum(p.headExtraDays)} hari lebih</span>
+                                <span class="font-mono font-extrabold">${formatRupiah(p.mealHeadExtra)}</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <input type="number" min="0" step="1000" value="${p.headExtraMealRate}" title="Tarif makan hari lebih / hari"
+                                    onchange="updateBaristaHeadExtraMealRate('${barista.id}', this.value)"
+                                    class="w-1/2 px-1.5 py-1 bg-white border border-orange-200 rounded font-mono text-[11px] font-bold">
+                                <input type="number" min="0" step="5000" value="${isHeadMealManual ? p.adj.manualMealHeadExtra : ''}" placeholder="Manual" title="Override makan hari lebih manual"
+                                    onchange="updateManualComponentPay('${barista.id}', 'manualMealHeadExtra', this.value)"
+                                    class="w-1/2 px-1.5 py-1 ${isHeadMealManual ? 'bg-amber-50 border-amber-400 text-amber-950' : 'bg-white border-orange-200 text-orange-950'} border rounded font-mono text-[11px] font-bold">
+                            </div>
+                            ${isHeadMealManual ? `<button type="button" onclick="resetManualComponentPay('${barista.id}', 'manualMealHeadExtra')" class="text-[10px] font-bold text-orange-700 hover:underline cursor-pointer">↺ Auto (${formatRupiah(p.autoMealHeadExtra)})</button>` : ''}
+                        </div>
+                    ` : `<span class="text-[11px] text-espresso-400 italic">Khusus Head Bar</span>`;
+
+                    tbodyHtml += `
+                        <tr class="${rowBg} hover:bg-crema-50/80 transition-colors">
+                            <td class="sticky left-0 z-10 ${rowBg} px-3 py-2.5 border-r border-cream-200 shadow-[2px_0_5px_-2px_rgba(35,23,18,0.08)]">
+                                <div class="font-extrabold text-espresso-950">${escapeHtml(barista.name)}</div>
+                                <div class="text-[10px] text-espresso-600 mt-0.5">${escapeHtml(barista.role || 'Barista')} • <span class="font-mono font-bold text-crema-700">${formatShiftNum(p.totals.totalAllShifts)} shf</span></div>
+                            </td>
+                            <td class="px-3 py-2.5 border-r border-cream-200 bg-cream-50/50">
+                                ${p.isHead ? `
+                                    <div class="text-[11px] font-mono font-extrabold text-espresso-900 mb-1">${formatRupiah(p.baseSalary)}</div>
+                                    <input type="number" min="0" step="50000" value="${p.baseSalary}"
+                                        onchange="updateBaristaBaseSalary('${barista.id}', this.value)"
+                                        class="w-full px-2 py-1 bg-white border border-cream-300 rounded font-mono text-xs font-bold">
+                                ` : `<span class="text-[11px] text-espresso-400 italic">Non-Head</span>`}
+                            </td>
+                            <td class="px-3 py-2.5 border-r border-cream-200 bg-amber-50/30">
+                                ${renderManualPayBox('manualPayShift', p.payShift, p.autoPayShift, p.rates.shift, `${p.totals.shift} shf`, 'text-amber-900', 'border-amber-200', 'shift')}
+                            </td>
+                            <td class="px-3 py-2.5 border-r border-cream-200 bg-emerald-50/30">
+                                ${renderManualPayBox('manualPayFull', p.payFull, p.autoPayFull, p.rates.full, `${p.totals.full} full`, 'text-emerald-900', 'border-emerald-200', 'full')}
+                            </td>
+                            <td class="px-3 py-2.5 border-r border-cream-200 bg-indigo-50/30">
+                                ${renderManualPayBox('manualPayEvent', p.payEvent, p.autoPayEvent, p.rates.event, `${p.totals.event} evt`, 'text-indigo-900', 'border-indigo-200', 'event')}
+                            </td>
+                            <td class="px-3 py-2.5 border-r border-cream-200 bg-crema-50/50">
+                                ${renderManualPayBox('manualPayPulling', p.payPulling, p.autoPayPulling, p.rates.pulling, `${formatShiftNum(p.totals.pullingShifts)}p`, 'text-crema-700', 'border-crema-200', 'pulling')}
+                            </td>
+                            <td class="px-3 py-2.5 border-r border-cream-200 bg-purple-50/30">
+                                ${headExtraCell}
+                            </td>
+                            <td class="px-3 py-2.5 border-r border-cream-200 bg-sky-50/30">
+                                <div class="flex items-center justify-between text-[10px] font-bold text-sky-900 mb-1">
+                                    <span>${formatShiftNum(p.adj.overtimeHours)} jam × ${formatRupiah(p.overtimeRate)}</span>
+                                    <span class="font-mono font-extrabold">${formatRupiah(p.payOvertime)}</span>
+                                </div>
+                                <input type="number" min="0" step="0.5" value="${p.adj.overtimeHours}"
+                                    onchange="updateBaristaOvertimeHours('${barista.id}', this.value)"
+                                    class="w-full px-2 py-1 bg-white border border-sky-200 rounded font-mono text-xs font-bold text-sky-950">
+                            </td>
+                            <td class="px-3 py-2.5 border-r border-cream-200 bg-orange-50/35">
+                                ${renderMealBox('manualMealShift', p.mealShiftTotal, p.autoMealShift, p.mealRates.shift, `${p.totals.shift} shift`, 'shift')}
+                            </td>
+                            <td class="px-3 py-2.5 border-r border-cream-200 bg-orange-50/35">
+                                ${renderMealBox('manualMealFull', p.mealFullTotal, p.autoMealFull, p.mealRates.full, `${p.totals.full} full`, 'full')}
+                            </td>
+                            <td class="px-3 py-2.5 border-r border-cream-200 bg-orange-50/35">
+                                ${renderMealBox('manualMealEvent', p.mealEventTotal, p.autoMealEvent, p.mealRates.event, `${p.totals.event} event`, 'event')}
+                            </td>
+                            <td class="px-3 py-2.5 border-r border-cream-200 bg-orange-50/35">
+                                ${headExtraMealCell}
+                            </td>
+                            <td class="px-3 py-2.5 border-r border-cream-200">
+                                <input type="number" min="0" step="5000" value="${p.adj.bonus}"
+                                    onchange="updateBaristaAdjustment('${barista.id}', 'bonus', this.value)"
+                                    class="w-full px-2 py-1.5 bg-emerald-50/50 border border-emerald-200 rounded-lg font-mono text-xs font-bold text-emerald-800">
+                            </td>
+                            <td class="px-3 py-2.5 border-r border-cream-200">
+                                <input type="number" min="0" step="5000" value="${p.adj.deduction}"
+                                    onchange="updateBaristaAdjustment('${barista.id}', 'deduction', this.value)"
+                                    class="w-full px-2 py-1.5 bg-rose-50/50 border border-rose-200 rounded-lg font-mono text-xs font-bold text-rose-800">
+                            </td>
+                            <td class="px-3 py-2.5 border-r border-cream-200">
+                                <input type="text" value="${escapeHtml(p.adj.note)}" placeholder="Catatan..."
+                                    oninput="updateBaristaAdjustment('${barista.id}', 'note', this.value)"
+                                    class="w-full px-2 py-1.5 bg-cream-50 border border-cream-200 rounded-lg text-xs">
+                            </td>
+                            <td class="sticky right-0 z-10 bg-emerald-50 font-mono text-right px-3 py-2.5 border-l border-emerald-200 shadow-[-3px_0_6px_-2px_rgba(35,23,18,0.12)]">
+                                <div class="text-sm font-extrabold text-emerald-900">${formatRupiah(p.netPay)}</div>
+                                <div class="text-[10px] text-emerald-700/80">Kotor: ${formatRupiah(p.grossPay)}</div>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+
+            tbodyHtml += `</tbody>`;
+
+            const tfootHtml = filteredBaristas.length > 0 ? `
+                <tfoot>
+                    <tr class="bg-espresso-950 text-cream-50 font-mono text-[11px] font-extrabold border-t-2 border-emerald-500">
+                        <td class="sticky left-0 z-20 bg-espresso-950 px-3 py-3 border-r border-espresso-800">
+                            <div class="text-[10px] uppercase tracking-wider text-emerald-400">Grand Total</div>
+                            <div class="text-[10px] font-sans font-normal text-cream-200/75">${filteredBaristas.length} Barista</div>
+                        </td>
+                        <td class="px-3 py-3 border-r border-espresso-800">${formatRupiah(sumBase)}</td>
+                        <td class="px-3 py-3 text-amber-300 border-r border-espresso-800">${formatRupiah(sumShift)}</td>
+                        <td class="px-3 py-3 text-emerald-300 border-r border-espresso-800">${formatRupiah(sumFull)}</td>
+                        <td class="px-3 py-3 text-indigo-300 border-r border-espresso-800">${formatRupiah(sumEvent)}</td>
+                        <td class="px-3 py-3 text-crema-200 border-r border-espresso-800">${formatRupiah(sumPull)}</td>
+                        <td class="px-3 py-3 text-purple-300 border-r border-espresso-800">${formatRupiah(sumHeadExtra)}</td>
+                        <td class="px-3 py-3 text-sky-300 border-r border-espresso-800">${formatRupiah(sumOvertime)}</td>
+                        <td class="px-3 py-3 text-orange-300 border-r border-espresso-800">${formatRupiah(sumMealShift)}</td>
+                        <td class="px-3 py-3 text-orange-300 border-r border-espresso-800">${formatRupiah(sumMealFull)}</td>
+                        <td class="px-3 py-3 text-orange-300 border-r border-espresso-800">${formatRupiah(sumMealEvent)}</td>
+                        <td class="px-3 py-3 text-orange-300 border-r border-espresso-800">${formatRupiah(sumMealHeadExtra)}</td>
+                        <td class="px-3 py-3 text-emerald-300 border-r border-espresso-800">+${formatRupiah(sumBonus)}</td>
+                        <td class="px-3 py-3 text-rose-300 border-r border-espresso-800">-${formatRupiah(sumDed)}</td>
+                        <td class="px-3 py-3 border-r border-espresso-800"></td>
+                        <td class="sticky right-0 z-20 bg-emerald-700 text-white text-sm text-right px-3.5 py-3 border-l border-emerald-400 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.45)]">
+                            ${formatRupiah(sumNet)}
+                        </td>
+                    </tr>
+                </tfoot>
+            ` : '';
+
+            table.innerHTML = theadHtml + tbodyHtml + tfootHtml;
+        }
+
+        function copyPayrollWhatsApp() {
+            if (!requireAdmin('menyalin slip gaji')) return;
+            const branch = getCurrentBranch();
+            if (!branch || branch.roster.length === 0) {
+                showToast('Master Roster cabang ini masih kosong.', 'warning');
+                return;
+            }
+
+            const monthTitle = formatMonthTitle(activeMonth);
+            let totalAllNet = 0;
+
+            const lines = branch.roster.map((b, idx) => {
+                const p = computeBaristaPayroll(activeMonth, b);
+                totalAllNet += p.netPay;
+
+                let block = `${idx + 1}. *${b.name}* (${b.role || 'Barista'})\n`;
+                if (p.isHead) block += `   • Gaji Pokok Head: ${formatRupiah(p.baseSalary)}\n`;
+                block += `   • Shift (${p.totals.shift}): ${formatRupiah(p.payShift)} | Full (${p.totals.full}): ${formatRupiah(p.payFull)}\n`;
+                block += `   • Event (${p.totals.event}): ${formatRupiah(p.payEvent)} | Pulling (${formatShiftNum(p.totals.pullingShifts)}p): ${formatRupiah(p.payPulling)}\n`;
+                if (p.isHead) block += `   • Hari Lebih Head (${formatShiftNum(p.headExtraDays)}h): ${formatRupiah(p.payHeadExtra)}\n`;
+                if (p.adj.overtimeHours > 0) block += `   • Lembur (${formatShiftNum(p.adj.overtimeHours)}j): ${formatRupiah(p.payOvertime)}\n`;
+                block += `   • Makan Shift (${p.totals.shift}): ${formatRupiah(p.mealShiftTotal)} | Makan Full (${p.totals.full}): ${formatRupiah(p.mealFullTotal)} | Makan Event (${p.totals.event}): ${formatRupiah(p.mealEventTotal)}`;
+                if (p.isHead) block += ` | Makan Hari Lebih Head (${formatShiftNum(p.headExtraDays)}h): ${formatRupiah(p.mealHeadExtra)}`;
+                block += `\n`;
+                if (p.adj.bonus > 0) block += `   • Bonus/Tip: +${formatRupiah(p.adj.bonus)}\n`;
+                if (p.adj.deduction > 0) block += `   • Potongan: -${formatRupiah(p.adj.deduction)}\n`;
+                if (p.adj.note) block += `   • Catatan: _${p.adj.note}_\n`;
+                block += `   • *Gaji Bersih: ${formatRupiah(p.netPay)}*`;
+                return block;
+            });
+
+            let text = `*SLIP & REKAP GAJI — ${branch.name.toUpperCase()}*\n`;
+            text += `Periode: *${monthTitle}*\n`;
+            text += `Total Pengeluaran Gaji: *${formatRupiah(totalAllNet)}*\n\n`;
+            text += lines.join('\n\n');
+
+            copyToClipboard(text, `Slip Gaji WA ${branch.name} (${monthTitle}) berhasil disalin!`);
+        }
+
+        function exportPayrollCSV() {
+            if (!requireAdmin('mengunduh CSV gaji')) return;
+            const branch = getCurrentBranch();
+            if (!branch || branch.roster.length === 0) {
+                showToast('Master Roster cabang ini masih kosong.', 'warning');
+                return;
+            }
+
+            const headers = [
+                'Cabang', 'Periode', 'Nama Barista', 'Posisi',
+                'Gaji Pokok Head', 'Jml Shift', 'Gaji Shift', 'Jml Full', 'Gaji Full',
+                'Jml Event', 'Gaji Event', 'Jml Pulling', 'Gaji Pulling',
+                'Hari Lebih Head', 'Gaji Hari Lebih Head', 'Jam Lembur', 'Gaji Lembur',
+                'Makan Shift', 'Makan Full', 'Makan Event', 'Makan Hari Lebih Head',
+                'Bonus/Tip', 'Potongan', 'Total Gaji Bersih', 'Catatan'
+            ];
+
+            const rows = branch.roster.map(b => {
+                const p = computeBaristaPayroll(activeMonth, b);
+                return [
+                    `"${branch.name.replace(/"/g, '""')}"`,
+                    activeMonth,
+                    `"${b.name.replace(/"/g, '""')}"`,
+                    `"${(b.role || 'Barista').replace(/"/g, '""')}"`,
+                    p.baseSalary,
+                    p.totals.shift, p.payShift,
+                    p.totals.full, p.payFull,
+                    p.totals.event, p.payEvent,
+                    formatShiftNum(p.totals.pullingShifts), p.payPulling,
+                    formatShiftNum(p.headExtraDays), p.payHeadExtra,
+                    formatShiftNum(p.adj.overtimeHours), p.payOvertime,
+                    p.mealShiftTotal, p.mealFullTotal, p.mealEventTotal, p.mealHeadExtra,
+                    p.adj.bonus, p.adj.deduction, p.netPay,
+                    `"${(p.adj.note || '').replace(/"/g, '""')}"`
+                ].join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const slug = `${branch.shortCode}-${branch.name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            link.href = url;
+            link.download = `payroll-${slug}-${activeMonth}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast(`File CSV gaji ${branch.name} (${formatMonthTitle(activeMonth)}) berhasil diunduh.`);
+        }
+
+        // =========================================================================
+        // EXPORT BULANAN WA & CSV, BACKUP / RESTORE JSON
+        // =========================================================================
+        function copyMonthlyWhatsApp() {
+            const branch = getCurrentBranch();
+            if (!branch || branch.roster.length === 0) {
+                showToast('Master Roster cabang ini masih kosong.', 'warning');
+                return;
+            }
+
+            const monthTitle = formatMonthTitle(activeMonth);
+            let gS = 0, gF = 0, gE = 0, gSK = 0, gI = 0, gA = 0, gO = 0, gP = 0, gTotal = 0;
+
+            const lines = branch.roster.map((b, idx) => {
+                const t = computeBaristaMonthlyTotals(activeMonth, b.id);
+                gS += t.shift; gF += t.full; gE += t.event;
+                gSK += t.sakit; gI += t.izin; gA += t.alpha; gO += t.off;
+                gP += t.pullingShifts; gTotal += t.totalAllShifts;
+
+                return `${idx + 1}. *${b.name}* (${b.role || 'Barista'})\n` +
+                    `   • S:${t.shift} | F:${t.full} | E:${t.event} | Pull:${formatShiftNum(t.pullingShifts)}p\n` +
+                    `   • SK:${t.sakit} | I:${t.izin} | A:${t.alpha} | O:${t.off}\n` +
+                    `   • *Total Shift: ${formatShiftNum(t.totalAllShifts)}*`;
+            });
+
+            gP = Math.round(gP * 10) / 10;
+            gTotal = Math.round(gTotal * 10) / 10;
+
+            let summary = `*BREWSHIFT MONTHLY — ${branch.name.toUpperCase()}*\n`;
+            summary += `Periode: *${monthTitle}*\n\n`;
+            summary += `*Ringkasan Bulan Ini:*\n`;
+            summary += `• Shift (S): ${gS} | Full (F): ${gF} | Event (E): ${gE}\n`;
+            summary += `• Sakit (SK): ${gSK} | Izin (I): ${gI} | Alpha (A): ${gA} | Off (O): ${gO}\n`;
+            summary += `• Pulling Shot: ${formatShiftNum(gP)} shift\n`;
+            summary += `• *TOTAL SHIFT KESELURUHAN: ${formatShiftNum(gTotal)}*\n\n`;
+            summary += `*Rincian Per Barista:*\n`;
+            summary += lines.join('\n\n');
+
+            copyToClipboard(summary, `Rekap WA ${branch.name} (${monthTitle}) berhasil disalin!`);
+        }
+
+        function exportMonthlyCSV() {
+            const branch = getCurrentBranch();
+            if (!branch || branch.roster.length === 0) {
+                showToast('Master Roster cabang ini masih kosong.', 'warning');
+                return;
+            }
+
+            const daysCount = getDaysInMonth(activeMonth);
+            const dayHeaders = [];
+            for (let d = 1; d <= daysCount; d++) dayHeaders.push(`Tgl ${d}`);
+
+            const headers = [
+                'Cabang', 'Periode', 'Nama Barista', 'Posisi',
+                'Shift', 'Full', 'Event', 'Sakit', 'Izin', 'Alpha', 'Off',
+                'Pulling Shot', 'Total Shift Keseluruhan',
+                ...dayHeaders
+            ];
+
+            const rows = branch.roster.map(b => {
+                const t = computeBaristaMonthlyTotals(activeMonth, b.id);
+                const dailyCols = [];
+                for (let d = 1; d <= daysCount; d++) {
+                    const rec = getDayRecord(activeMonth, b.id, d);
+                    if (!rec || (!rec.status && !(rec.pullingShifts > 0))) {
+                        dailyCols.push('');
+                    } else {
+                        const code = rec.status ? (STATUS_META[rec.status]?.code || rec.status.toUpperCase()) : '-';
+                        const pullStr = rec.pullingShifts > 0 ? ` (+${formatShiftNum(rec.pullingShifts)}p)` : '';
+                        dailyCols.push(`"${code}${pullStr}"`);
+                    }
+                }
+
+                return [
+                    `"${branch.name.replace(/"/g, '""')}"`,
+                    activeMonth,
+                    `"${b.name.replace(/"/g, '""')}"`,
+                    `"${(b.role || 'Barista').replace(/"/g, '""')}"`,
+                    t.shift, t.full, t.event, t.sakit, t.izin, t.alpha, t.off,
+                    formatShiftNum(t.pullingShifts),
+                    formatShiftNum(t.totalAllShifts),
+                    ...dailyCols
+                ].join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const slug = `${branch.shortCode}-${branch.name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            link.href = url;
+            link.download = `rekap-bulanan-${slug}-${activeMonth}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast(`File CSV rekap ${branch.name} (${formatMonthTitle(activeMonth)}) berhasil diunduh.`);
+        }
+
+        function openDataModal() {
+            if (!requireAdmin('membuka pengaturan Admin')) return;
+            document.getElementById('resetModalMonthName').textContent = formatMonthTitle(activeMonth);
+            const modal = document.getElementById('dataModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeDataModal() {
+            const modal = document.getElementById('dataModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function downloadBackupJSON() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `brewshift-5cabang-backup-${activeMonth}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('File backup JSON berhasil diunduh.');
+        }
+
+        function handleRestoreJSON(event) {
+            if (!requireAdmin('memulihkan backup JSON')) return;
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsed.branches) || parsed.branches.length === 0) {
+                        throw new Error('Format JSON tidak valid');
+                    }
+                    state.adminPin = parsed.adminPin || state.adminPin;
+                    state.payrollDefaults = { ...DEFAULT_PAYROLL_DEFAULTS, ...(parsed.payrollDefaults || {}) };
+                    state.branches = parsed.branches;
+                    state.activeBranchId = parsed.activeBranchId || parsed.branches[0].id;
+                    saveState();
+                    syncRateInputsFromState();
+                    closeDataModal();
+                    renderAll();
+                    showToast('Data berhasil dipulihkan dari file JSON.');
+                } catch (err) {
+                    showToast('Gagal membaca file backup JSON.', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function resetCurrentMonthRecords() {
+            if (!requireAdmin('mereset data bulan ini')) return;
+            const branch = getCurrentBranch();
+            if (!branch) return;
+            delete branch.records[activeMonth];
+            if (branch.payrollAdjustments?.[activeMonth]) {
+                delete branch.payrollAdjustments[activeMonth];
+            }
+            saveState();
+            closeDataModal();
+            renderAll();
+            showToast(`Catatan ${branch.name} bulan ${formatMonthTitle(activeMonth)} direset.`);
+        }
+
+        // =========================================================================
+        // UTILITIES
+        // =========================================================================
+        function copyToClipboard(text, successMsg) {
+            const helper = document.getElementById('clipboardHelper');
+            helper.value = text;
+            helper.select();
+            helper.setSelectionRange(0, 99999);
+            try {
+                if (document.execCommand('copy')) {
+                    showToast(successMsg);
+                } else {
+                    showToast('Gagal menyalin ke clipboard.', 'error');
+                }
+            } catch (err) {
+                showToast('Terjadi kesalahan saat menyalin.', 'error');
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text == null ? '' : String(text);
+            return div.innerHTML;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+
+            let bgClass = 'bg-espresso-900 text-cream-50 border border-espresso-700';
+            if (type === 'warning') bgClass = 'bg-amber-600 text-white';
+            if (type === 'error') bgClass = 'bg-rose-600 text-white';
+
+            toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto max-w-xs sm:max-w-sm`;
+            toast.textContent = message;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => {
+                    if (toast.parentNode) toast.parentNode.removeChild(toast);
+                }, 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
