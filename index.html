@@ -91,7 +91,7 @@
                         </span>
                     </div>
                     <p class="text-xs text-cream-200/80 mt-0.5">
-                        5 Cabang • Rekap S, F, E, SK, I, A, O &amp; Pulling Shot • Kalkulasi Gaji &amp; Uang Makan Terpisah.
+                        5 Cabang • Roster &amp; Mutasi Per Bulan • Rekap S, F, E, SK, I, A, O &amp; Pulling Shot • Kalkulasi Gaji Terpisah.
                     </p>
                 </div>
             </div>
@@ -124,7 +124,7 @@
                 <button type="button" id="masterRosterBtn" onclick="openRosterModal()"
                     class="admin-only hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-crema-500 hover:bg-crema-600 text-white shadow-xs transition-colors cursor-pointer">
                     <i data-lucide="users" class="w-4 h-4"></i>
-                    <span>Master Roster (<span id="headerRosterCount" class="font-mono">0</span>)</span>
+                    <span>Roster Bulan Ini (<span id="headerRosterCount" class="font-mono">0</span>)</span>
                 </button>
             </div>
         </div>
@@ -194,9 +194,14 @@
                             class="w-full pl-9 pr-3 py-1.5 bg-cream-50 border border-cream-200 rounded-xl text-xs sm:text-sm font-bold text-espresso-900 focus:outline-none focus:ring-2 focus:ring-crema-500 focus:bg-white transition-all disabled:opacity-80 disabled:cursor-not-allowed">
                     </div>
                 </div>
-                <div class="text-xs text-espresso-600 flex items-center gap-2">
-                    <i data-lucide="calendar-days" class="w-4 h-4 text-crema-600 shrink-0"></i>
-                    <span id="monthWeeksInfo">Jumlah minggu bulan ini: -</span>
+                <div class="text-xs text-espresso-600 flex flex-col sm:items-end gap-0.5">
+                    <span id="monthWeeksInfo" class="flex items-center gap-1.5">
+                        <i data-lucide="calendar-days" class="w-4 h-4 text-crema-600 shrink-0"></i>
+                        <span>Jumlah minggu bulan ini: -</span>
+                    </span>
+                    <span class="text-[11px] text-espresso-500">
+                        Roster &amp; perubahan nama/mutasi cabang tersimpan khusus per bulan aktif.
+                    </span>
                 </div>
             </div>
         </section>
@@ -340,15 +345,20 @@
             <div class="w-14 h-14 rounded-2xl bg-crema-100 text-crema-600 flex items-center justify-center mx-auto mb-3 border border-crema-200">
                 <i data-lucide="users" class="w-7 h-7"></i>
             </div>
-            <h2 class="text-base font-extrabold text-espresso-900">Master Roster Cabang Ini Masih Kosong</h2>
+            <h2 class="text-base font-extrabold text-espresso-900">Roster Cabang Ini di Bulan Aktif Masih Kosong</h2>
             <p class="text-xs sm:text-sm text-espresso-600 mt-1 max-w-md mx-auto">
-                Tambahkan barista ke cabang aktif di Master Roster atau muat contoh tim barista untuk memulai rekap bulanan.
+                Tambahkan barista untuk bulan aktif ini, salin roster dari bulan sebelumnya, atau muat contoh tim barista.
             </p>
             <div class="admin-only hidden mt-4 flex flex-wrap items-center justify-center gap-2.5">
                 <button type="button" onclick="openRosterModal()"
                     class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-espresso-900 hover:bg-espresso-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition-colors cursor-pointer">
                     <i data-lucide="user-plus" class="w-4 h-4 text-crema-500"></i>
-                    <span>Kelola Master Roster</span>
+                    <span>Kelola Roster Bulan Ini</span>
+                </button>
+                <button type="button" onclick="copyRosterFromPreviousMonth()"
+                    class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer">
+                    <i data-lucide="copy" class="w-4 h-4 text-amber-700"></i>
+                    <span>Salin dari Bulan Lalu</span>
                 </button>
                 <button type="button" onclick="seedDefaultRosterForActiveBranch()"
                     class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-crema-100 hover:bg-crema-200 text-espresso-900 border border-crema-200 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer">
@@ -554,7 +564,7 @@
 
     <!-- Footer -->
     <footer class="max-w-[1540px] w-full mx-auto px-4 sm:px-6 py-5 text-center text-xs text-espresso-600/80">
-        BrewShift Monthly — Rekap Bulanan &amp; Gaji Barista 5 Cabang • Tersimpan otomatis di browser Anda.
+        BrewShift Monthly — Rekap Bulanan &amp; Gaji Barista 5 Cabang • Roster per bulan &amp; tersimpan otomatis.
     </footer>
 
     <!-- MODAL 1: EDIT SEL TANGGAL -->
@@ -583,8 +593,8 @@
                     <input type="number" id="cellPullingInput" step="0.5" min="0" value="0"
                         class="w-20 px-2.5 py-1.5 bg-white border border-cream-300 rounded-xl text-center font-mono font-extrabold text-base text-espresso-950 focus:outline-none focus:ring-2 focus:ring-crema-500">
                     <button type="button" onclick="adjustModalPulling(0.5)" class="px-2.5 h-9 rounded-xl bg-white hover:bg-cream-200 border border-cream-300 font-bold text-xs cursor-pointer">+0.5</button>
-                    <button type="button" onclick="setModalPulling(1)" class="px-2.5 h-9 rounded-xl bg-crema-100 hover:bg-crema-200 text-espresso-900 border border-cream-300 font-bold text-xs cursor-pointer">1</button>
-                    <button type="button" onclick="setModalPulling(2)" class="px-2.5 h-9 rounded-xl bg-crema-100 hover:bg-crema-200 text-espresso-900 border border-cream-300 font-bold text-xs cursor-pointer">2</button>
+                    <button type="button" onclick="setModalPulling(1)" class="px-2.5 h-9 rounded-xl bg-crema-100 hover:bg-crema-200 text-espresso-900 border border-crema-300 font-bold text-xs cursor-pointer">1</button>
+                    <button type="button" onclick="setModalPulling(2)" class="px-2.5 h-9 rounded-xl bg-crema-100 hover:bg-crema-200 text-espresso-900 border border-crema-300 font-bold text-xs cursor-pointer">2</button>
                 </div>
             </div>
 
@@ -606,25 +616,39 @@
         </div>
     </div>
 
-    <!-- MODAL 2: KELOLA MASTER ROSTER BARISTA (POSISI LANGSUNG BISA DIATUR) -->
+    <!-- MODAL 2: KELOLA ROSTER BARISTA PER BULAN & MUTASI CABANG -->
     <div id="rosterModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/60 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-cream-200 space-y-4 max-h-[90vh] flex flex-col">
-            <div class="flex items-center justify-between">
+        <div class="bg-white rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border border-cream-200 space-y-4 max-h-[90vh] flex flex-col">
+            <div class="flex items-start justify-between gap-3">
                 <div>
                     <h3 class="text-base font-extrabold text-espresso-950">
-                        Master Roster — <span id="modalBranchTitle" class="text-crema-700">-</span> (<span id="modalRosterCount">0</span>)
+                        Roster <span id="modalMonthTitle" class="text-crema-700">-</span> — <span id="modalBranchTitle" class="text-espresso-800">-</span> (<span id="modalRosterCount">0</span>)
                     </h3>
-                    <p class="text-xs text-espresso-600">Atur status posisi barista langsung sebelum atau sesudah ditambahkan ke roster cabang.</p>
+                    <p class="text-xs text-espresso-600">
+                        Ubah nama, posisi, atau pindahkan barista ke cabang lain khusus untuk <strong>bulan aktif</strong> tanpa mengubah riwayat bulan sebelumnya.
+                    </p>
                 </div>
                 <button type="button" onclick="closeRosterModal()" class="p-1.5 rounded-lg text-espresso-500 hover:text-espresso-900 hover:bg-cream-100 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
+            <!-- Bar Aksi Cepat Per Bulan -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/80 border border-amber-200 rounded-xl px-3.5 py-2 text-xs">
+                <span class="text-amber-950 font-semibold">
+                    Periode: <strong id="rosterPeriodBadge">-</strong>
+                </span>
+                <button type="button" onclick="copyRosterFromPreviousMonth()"
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold transition-colors cursor-pointer">
+                    <i data-lucide="copy" class="w-3.5 h-3.5 text-amber-700"></i>
+                    <span>Salin Roster dari Bulan Sebelumnya</span>
+                </button>
+            </div>
+
             <!-- Form Tambah Satuan dengan Status Posisi Langsung -->
             <form id="masterAddForm" class="bg-cream-50/80 p-3 rounded-xl border border-cream-200 space-y-2">
                 <div class="flex flex-col sm:flex-row gap-2">
-                    <input type="text" id="masterNameInput" placeholder="Nama barista baru..." required
+                    <input type="text" id="masterNameInput" placeholder="Nama barista untuk bulan ini..." required
                         class="flex-1 px-3.5 py-2 bg-white border border-cream-300 rounded-xl text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-crema-500">
                     <select id="masterRoleInput" onchange="handleRoleSelectChange('masterRoleInput', 'masterCustomRoleInput')"
                         class="px-3 py-2 bg-white border border-cream-300 rounded-xl text-xs sm:text-sm font-semibold text-espresso-900 cursor-pointer">
@@ -646,13 +670,13 @@
                 </div>
             </form>
 
-            <!-- Daftar Barista dengan Ubah Status Posisi Langsung -->
+            <!-- Daftar Barista: Ubah Nama, Posisi & Pindah Cabang di Bulan Ini -->
             <div class="flex-1 overflow-y-auto border border-cream-200 rounded-xl divide-y divide-cream-200" id="masterRosterList"></div>
 
             <!-- Import Banyak Nama dengan Pilihan Status Posisi Langsung -->
-            <details open class="bg-cream-50 p-3.5 rounded-xl border border-cream-200 text-xs space-y-2.5">
+            <details class="bg-cream-50 p-3.5 rounded-xl border border-cream-200 text-xs space-y-2.5">
                 <summary class="font-extrabold text-espresso-900 cursor-pointer">
-                    Import Banyak Nama Sekaligus (Atur Status Posisi Sebelum Tambah)
+                    Import Banyak Nama Sekaligus untuk Bulan Ini
                 </summary>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
@@ -684,7 +708,7 @@
                 <textarea id="masterBulkTextarea" rows="3" placeholder="Raka Pratama - Head Barista&#10;Nadia Kusuma&#10;Dimas Saputra - Probation"
                     class="w-full p-2.5 bg-white border border-cream-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-crema-500"></textarea>
                 <button type="button" onclick="bulkAddMasterBaristas()" class="px-3.5 py-1.5 rounded-lg bg-crema-600 hover:bg-crema-700 text-white font-bold cursor-pointer">
-                    Tambahkan Semua ke Roster
+                    Tambahkan Semua ke Roster Bulan Ini
                 </button>
             </details>
         </div>
@@ -717,7 +741,7 @@
             <div class="space-y-2.5 bg-cream-50 p-4 rounded-2xl border border-cream-200">
                 <h4 class="text-xs font-extrabold uppercase tracking-wider text-espresso-800">Cadangkan &amp; Pulihkan Data (JSON)</h4>
                 <p class="text-xs text-espresso-600 leading-relaxed">
-                    Simpan cadangan seluruh 5 cabang, roster, kehadiran, dan gaji ke file JSON.
+                    Simpan cadangan seluruh 5 cabang, roster per bulan, kehadiran, dan gaji ke file JSON.
                 </p>
                 <div class="flex flex-wrap gap-2 pt-1">
                     <button type="button" onclick="downloadBackupJSON()"
@@ -899,9 +923,10 @@
 
     <script>
         // =========================================================================
-        // CONSTANTS & INITIAL STATE
+        // CONSTANTS & INITIAL STATE (ROSTER PER BULAN)
         // =========================================================================
-        const STORAGE_KEY = 'brewshift_monthly_5branches_v1';
+        const STORAGE_KEY = 'brewshift_monthly_5branches_v2';
+        const LEGACY_STORAGE_KEY = 'brewshift_monthly_5branches_v1';
         const ADMIN_SESSION_KEY = 'brewshift_admin_unlocked_v1';
         const DEFAULT_ADMIN_PIN = '1234';
 
@@ -954,10 +979,44 @@
             ];
             return defs.map(d => ({
                 ...d,
-                roster: [],
-                records: {},
+                monthlyRoster: {}, // { [yearMonth]: Barista[] }
+                records: {},       // { [yearMonth]: { [baristaId]: { [day]: rec } } }
                 payrollAdjustments: {}
             }));
+        }
+
+        function buildDefaultBaristaItem(name, role = 'Barista', customId = null, existingOverrides = {}) {
+            const d = state.payrollDefaults || DEFAULT_PAYROLL_DEFAULTS;
+            const head = (role || '').toLowerCase().includes('head');
+            return {
+                id: customId || generateId(),
+                name,
+                role: role || 'Barista',
+                baseSalary: existingOverrides.baseSalary ?? (head ? d.headBaseSalary : 0),
+                rates: existingOverrides.rates ? { ...existingOverrides.rates } : {
+                    shift: head ? 0 : d.shift,
+                    full: head ? 0 : d.full,
+                    event: d.event,
+                    pulling: d.pulling
+                },
+                mealRates: existingOverrides.mealRates ? { ...existingOverrides.mealRates } : {
+                    shift: d.mealShift,
+                    full: d.mealFull,
+                    event: d.mealEvent
+                },
+                overtimeRate: existingOverrides.overtimeRate ?? d.overtimePerHour,
+                headExtraRate: existingOverrides.headExtraRate ?? d.headExtraDayPerDay,
+                headExtraMealRate: existingOverrides.headExtraMealRate ?? d.headExtraMealPerDay
+            };
+        }
+
+        function cloneBaristaForMonth(barista, keepSameId = true) {
+            return buildDefaultBaristaItem(
+                barista.name,
+                barista.role || 'Barista',
+                keepSameId ? barista.id : generateId(),
+                barista
+            );
         }
 
         let state = {
@@ -987,6 +1046,52 @@
 
         function getCurrentBranch() {
             return state.branches.find(b => b.id === state.activeBranchId) || state.branches[0];
+        }
+
+        function getMonthRoster(branch, yearMonth = activeMonth, createIfMissing = false) {
+            if (!branch) return [];
+            if (!branch.monthlyRoster || typeof branch.monthlyRoster !== 'object') {
+                branch.monthlyRoster = {};
+            }
+            if (!Array.isArray(branch.monthlyRoster[yearMonth])) {
+                if (createIfMissing) {
+                    branch.monthlyRoster[yearMonth] = [];
+                } else {
+                    return [];
+                }
+            }
+            return branch.monthlyRoster[yearMonth];
+        }
+
+        function normalizeBranchStructure(defB, found, fallbackMonth) {
+            const normalizedRosterMap = {};
+            if (found?.monthlyRoster && typeof found.monthlyRoster === 'object') {
+                Object.entries(found.monthlyRoster).forEach(([ym, arr]) => {
+                    if (Array.isArray(arr)) {
+                        normalizedRosterMap[ym] = arr.map(b => cloneBaristaForMonth(b, true));
+                    }
+                });
+            }
+            // Migrasi otomatis dari format lama (branch.roster) jika ada
+            if (Array.isArray(found?.roster) && found.roster.length > 0) {
+                const targetMonths = new Set(Object.keys(found.records || {}));
+                if (fallbackMonth) targetMonths.add(fallbackMonth);
+                if (targetMonths.size === 0) targetMonths.add(getCurrentYearMonth());
+
+                targetMonths.forEach(ym => {
+                    if (!Array.isArray(normalizedRosterMap[ym]) || normalizedRosterMap[ym].length === 0) {
+                        normalizedRosterMap[ym] = found.roster.map(b => cloneBaristaForMonth(b, true));
+                    }
+                });
+            }
+
+            return {
+                ...defB,
+                name: found?.name || defB.name,
+                monthlyRoster: normalizedRosterMap,
+                records: found?.records && typeof found.records === 'object' ? found.records : {},
+                payrollAdjustments: found?.payrollAdjustments && typeof found.payrollAdjustments === 'object' ? found.payrollAdjustments : {}
+            };
         }
 
         function applyRolePermissions() {
@@ -1103,14 +1208,7 @@
                 const baseBranches = createDefaultBranches();
                 state.branches = baseBranches.map((defB, i) => {
                     const found = parsed.branches.find(pb => pb.id === defB.id) || parsed.branches[i];
-                    if (!found) return defB;
-                    return {
-                        ...defB,
-                        name: found.name || defB.name,
-                        roster: Array.isArray(found.roster) ? found.roster : [],
-                        records: found.records && typeof found.records === 'object' ? found.records : {},
-                        payrollAdjustments: found.payrollAdjustments && typeof found.payrollAdjustments === 'object' ? found.payrollAdjustments : {}
-                    };
+                    return normalizeBranchStructure(defB, found, activeMonth);
                 });
                 if (!state.branches.some(b => b.id === state.activeBranchId)) {
                     state.activeBranchId = state.branches[0].id;
@@ -1126,13 +1224,12 @@
 
         function seedInitialDemoData() {
             const branches = createDefaultBranches();
-            const d = DEFAULT_PAYROLL_DEFAULTS;
 
-            branches[0].roster = [
-                { id: 'b_c1_1', name: 'Raka Pratama', role: 'Head Barista', baseSalary: d.headBaseSalary, rates: { shift: 0, full: 0, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay },
-                { id: 'b_c1_2', name: 'Nadia Kusuma', role: 'Senior Barista', baseSalary: 0, rates: { shift: 90000, full: 160000, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay },
-                { id: 'b_c1_3', name: 'Dimas Saputra', role: 'Barista', baseSalary: 0, rates: { shift: d.shift, full: d.full, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay },
-                { id: 'b_c1_4', name: 'Salsa Bila', role: 'Probation', baseSalary: 0, rates: { shift: 70000, full: 125000, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay }
+            branches[0].monthlyRoster[activeMonth] = [
+                buildDefaultBaristaItem('Raka Pratama', 'Head Barista', 'b_c1_1'),
+                buildDefaultBaristaItem('Nadia Kusuma', 'Senior Barista', 'b_c1_2', { rates: { shift: 90000, full: 160000, event: 175000, pulling: 25000 } }),
+                buildDefaultBaristaItem('Dimas Saputra', 'Barista', 'b_c1_3'),
+                buildDefaultBaristaItem('Salsa Bila', 'Probation', 'b_c1_4', { rates: { shift: 70000, full: 125000, event: 175000, pulling: 25000 } })
             ];
 
             branches[0].records[activeMonth] = {
@@ -1160,7 +1257,7 @@
 
         function loadState() {
             try {
-                const raw = localStorage.getItem(STORAGE_KEY);
+                const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     state.adminPin = parsed.adminPin || DEFAULT_ADMIN_PIN;
@@ -1169,14 +1266,7 @@
                     if (Array.isArray(parsed.branches) && parsed.branches.length > 0) {
                         state.branches = baseBranches.map((defB, i) => {
                             const found = parsed.branches.find(pb => pb.id === defB.id) || parsed.branches[i];
-                            if (!found) return defB;
-                            return {
-                                ...defB,
-                                name: found.name || defB.name,
-                                roster: Array.isArray(found.roster) ? found.roster : [],
-                                records: found.records && typeof found.records === 'object' ? found.records : {},
-                                payrollAdjustments: found.payrollAdjustments && typeof found.payrollAdjustments === 'object' ? found.payrollAdjustments : {}
-                            };
+                            return normalizeBranchStructure(defB, found, activeMonth);
                         });
                         state.activeBranchId = state.branches.some(b => b.id === parsed.activeBranchId)
                             ? parsed.activeBranchId
@@ -1220,16 +1310,42 @@
             if (!requireAdmin('mengisi contoh roster')) return;
             const branch = getCurrentBranch();
             if (!branch) return;
-            const d = state.payrollDefaults;
-            branch.roster = [
-                { id: generateId(), name: 'Raka Pratama', role: 'Head Barista', baseSalary: d.headBaseSalary, rates: { shift: 0, full: 0, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay },
-                { id: 'b_' + generateId(), name: 'Nadia Kusuma', role: 'Senior Barista', baseSalary: 0, rates: { shift: d.shift, full: d.full, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay },
-                { id: 'b_' + generateId(), name: 'Dimas Saputra', role: 'Barista', baseSalary: 0, rates: { shift: d.shift, full: d.full, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay },
-                { id: 'b_' + generateId(), name: 'Salsa Bila', role: 'Probation', baseSalary: 0, rates: { shift: d.shift, full: d.full, event: d.event, pulling: d.pulling }, mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent }, overtimeRate: d.overtimePerHour, headExtraRate: d.headExtraDayPerDay, headExtraMealRate: d.headExtraMealPerDay }
+            branch.monthlyRoster[activeMonth] = [
+                buildDefaultBaristaItem('Raka Pratama', 'Head Barista'),
+                buildDefaultBaristaItem('Nadia Kusuma', 'Senior Barista'),
+                buildDefaultBaristaItem('Dimas Saputra', 'Barista'),
+                buildDefaultBaristaItem('Salsa Bila', 'Probation')
             ];
             saveState();
             renderAll();
-            showToast(`Contoh roster dimuat untuk ${branch.name}.`);
+            showToast(`Contoh roster dimuat untuk ${branch.name} (${formatMonthTitle(activeMonth)}).`);
+        }
+
+        function getPreviousYearMonth(yearMonth) {
+            const [y, m] = yearMonth.split('-').map(Number);
+            const dt = new Date(y, m - 2, 1);
+            return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function copyRosterFromPreviousMonth() {
+            if (!requireAdmin('menyalin roster dari bulan sebelumnya')) return;
+            const branch = getCurrentBranch();
+            if (!branch) return;
+
+            const prevYm = getPreviousYearMonth(activeMonth);
+            const prevRoster = getMonthRoster(branch, prevYm, false);
+            if (!prevRoster || prevRoster.length === 0) {
+                showToast(`Tidak ada roster di ${branch.name} pada ${formatMonthTitle(prevYm)}.`, 'warning');
+                return;
+            }
+
+            branch.monthlyRoster[activeMonth] = prevRoster.map(b => cloneBaristaForMonth(b, true));
+            saveState();
+            if (document.getElementById('rosterModal').classList.contains('flex')) {
+                renderMasterRosterList();
+            }
+            renderAll();
+            showToast(`Roster dari ${formatMonthTitle(prevYm)} disalin ke ${formatMonthTitle(activeMonth)}.`);
         }
 
         // =========================================================================
@@ -1428,19 +1544,8 @@
                 const name = nameEl.value.trim();
                 if (!name) return;
 
-                const d = state.payrollDefaults;
-                const head = role.toLowerCase().includes('head');
-                branch.roster.push({
-                    id: generateId(),
-                    name,
-                    role,
-                    baseSalary: head ? d.headBaseSalary : 0,
-                    rates: { shift: head ? 0 : d.shift, full: head ? 0 : d.full, event: d.event, pulling: d.pulling },
-                    mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent },
-                    overtimeRate: d.overtimePerHour,
-                    headExtraRate: d.headExtraDayPerDay,
-                    headExtraMealRate: d.headExtraMealPerDay
-                });
+                const roster = getMonthRoster(branch, activeMonth, true);
+                roster.push(buildDefaultBaristaItem(name, role));
 
                 saveState();
                 nameEl.value = '';
@@ -1448,7 +1553,7 @@
                 nameEl.focus();
                 renderMasterRosterList();
                 renderAll();
-                showToast(`"${name}" (${role}) ditambahkan ke ${branch.name}.`);
+                showToast(`"${name}" (${role}) ditambahkan ke ${branch.name} (${formatMonthTitle(activeMonth)}).`);
             });
 
             const defaultFieldMap = {
@@ -1538,6 +1643,7 @@
             const container = document.getElementById('branchTabsContainer');
             container.innerHTML = state.branches.map(b => {
                 const isActive = b.id === state.activeBranchId;
+                const countInMonth = getMonthRoster(b, activeMonth, false).length;
                 const cls = isActive
                     ? 'bg-espresso-900 text-white border-espresso-900 shadow-xs'
                     : 'bg-cream-50 text-espresso-800 border-cream-200 hover:bg-crema-100';
@@ -1546,6 +1652,7 @@
                         class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${cls}">
                         <span class="font-mono text-[10px] opacity-80 mr-1">${escapeHtml(b.shortCode)}</span>
                         <span>${escapeHtml(b.name.replace(/^Cabang \d+\s*[—-]\s*/i, ''))}</span>
+                        <span class="ml-1.5 px-1.5 py-0.2 rounded-full font-mono text-[10px] ${isActive ? 'bg-white/20 text-white' : 'bg-crema-100 text-espresso-700'}">${countInMonth}</span>
                     </button>
                 `;
             }).join('');
@@ -1553,7 +1660,7 @@
 
         function renderAll() {
             const branch = getCurrentBranch();
-            const roster = branch ? branch.roster : [];
+            const roster = getMonthRoster(branch, activeMonth, false);
             const daysCount = getDaysInMonth(activeMonth);
             const weeksCount = getWeeksInMonth(activeMonth);
 
@@ -1563,7 +1670,7 @@
                 document.getElementById('statActiveBranchName').textContent = branch.name;
             }
             document.getElementById('activeMonthLabel').querySelector('span').textContent = formatMonthTitle(activeMonth);
-            document.getElementById('monthWeeksInfo').textContent = `Bulan ini memiliki ${weeksCount} minggu (${daysCount} hari) • Jatah Off Head: ${weeksCount} hari`;
+            document.getElementById('monthWeeksInfo').querySelector('span').textContent = `Bulan ini memiliki ${weeksCount} minggu (${daysCount} hari) • Jatah Off Head: ${weeksCount} hari`;
             document.getElementById('tabDaysCount').textContent = daysCount;
             document.getElementById('headerRosterCount').textContent = roster.length;
 
@@ -1607,7 +1714,7 @@
 
         function getFilteredRoster() {
             const branch = getCurrentBranch();
-            const roster = branch ? branch.roster : [];
+            const roster = getMonthRoster(branch, activeMonth, false);
             const q = document.getElementById('searchBaristaInput').value.toLowerCase().trim();
             if (!q) return roster;
             return roster.filter(b =>
@@ -1617,7 +1724,7 @@
 
         function renderActiveView() {
             const branch = getCurrentBranch();
-            const roster = branch ? branch.roster : [];
+            const roster = getMonthRoster(branch, activeMonth, false);
             const emptyBanner = document.getElementById('emptyRosterBanner');
             const matrixSec = document.getElementById('matrixViewSection');
             const dailySec = document.getElementById('dailyViewSection');
@@ -1801,7 +1908,8 @@
         function openCellEditor(baristaId, day) {
             if (!requireAdmin('mengubah data kehadiran')) return;
             const branch = getCurrentBranch();
-            const barista = branch?.roster.find(b => b.id === baristaId);
+            const roster = getMonthRoster(branch, activeMonth, false);
+            const barista = roster.find(b => b.id === baristaId);
             if (!barista) return;
 
             const rec = getDayRecord(activeMonth, baristaId, day) || { status: null, pullingShifts: 0, note: '' };
@@ -2015,8 +2123,9 @@
         function markAllShiftForSelectedDay() {
             if (!requireAdmin('menandai semua shift')) return;
             const branch = getCurrentBranch();
-            if (!branch) return;
-            branch.roster.forEach(b => {
+            const roster = getMonthRoster(branch, activeMonth, false);
+            if (!branch || roster.length === 0) return;
+            roster.forEach(b => {
                 const rec = getDayRecord(activeMonth, b.id, selectedDay) || { status: null, pullingShifts: 0, note: '' };
                 setDayRecord(activeMonth, b.id, selectedDay, {
                     status: 'shift',
@@ -2029,14 +2138,18 @@
         }
 
         // =========================================================================
-        // MASTER ROSTER MODAL (STATUS POSISI LANGSUNG DIATUR)
+        // MASTER ROSTER MODAL (PER BULAN + EDIT NAMA + PINDAH CABANG)
         // =========================================================================
         function openRosterModal() {
-            if (!requireAdmin('mengelola Master Roster')) return;
+            if (!requireAdmin('mengelola Roster Bulan Ini')) return;
             const branch = getCurrentBranch();
+            const monthTitle = formatMonthTitle(activeMonth);
             if (branch) {
                 document.getElementById('modalBranchTitle').textContent = branch.name;
             }
+            document.getElementById('modalMonthTitle').textContent = monthTitle;
+            document.getElementById('rosterPeriodBadge').textContent = `${monthTitle} (${branch?.name || ''})`;
+
             renderMasterRosterList();
             const modal = document.getElementById('rosterModal');
             modal.classList.remove('hidden');
@@ -2076,13 +2189,26 @@
         function renderMasterRosterList() {
             const listEl = document.getElementById('masterRosterList');
             const branch = getCurrentBranch();
-            const roster = branch ? branch.roster : [];
+            const roster = getMonthRoster(branch, activeMonth, false);
             document.getElementById('modalRosterCount').textContent = roster.length;
 
             if (roster.length === 0) {
-                listEl.innerHTML = `<div class="p-6 text-center text-xs text-espresso-600">Belum ada barista di cabang ini.</div>`;
+                listEl.innerHTML = `
+                    <div class="p-6 text-center text-xs text-espresso-600 space-y-2">
+                        <div>Belum ada barista di cabang ini untuk bulan <strong>${escapeHtml(formatMonthTitle(activeMonth))}</strong>.</div>
+                        <button type="button" onclick="copyRosterFromPreviousMonth()"
+                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold cursor-pointer">
+                            Salin Roster dari Bulan Sebelumnya
+                        </button>
+                    </div>
+                `;
                 return;
             }
+
+            const otherBranches = state.branches.filter(b => b.id !== branch.id);
+            const moveOptionsHtml = otherBranches.map(ob =>
+                `<option value="${escapeHtml(ob.id)}">Pindah ke ${escapeHtml(ob.shortCode)} (${escapeHtml(ob.name.replace(/^Cabang \d+\s*[—-]\s*/i, ''))})</option>`
+            ).join('');
 
             listEl.innerHTML = roster.map((b, i) => {
                 const isPreset = PRESET_ROLES.includes(b.role);
@@ -2091,12 +2217,14 @@
                 ).join('') + (!isPreset && b.role ? `<option value="${escapeHtml(b.role)}" selected>${escapeHtml(b.role)}</option>` : '');
 
                 return `
-                    <div class="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-cream-50">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <span class="font-mono text-xs text-espresso-500">#${i + 1}</span>
-                            <span class="font-bold text-xs sm:text-sm text-espresso-950 truncate">${escapeHtml(b.name)}</span>
+                    <div class="px-3.5 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 hover:bg-cream-50">
+                        <div class="flex items-center gap-2 flex-1 min-w-0">
+                            <span class="font-mono text-xs text-espresso-500 shrink-0">#${i + 1}</span>
+                            <input type="text" aria-label="Nama barista #${i + 1}" value="${escapeHtml(b.name)}"
+                                onchange="updateBaristaNameDirect('${b.id}', this.value)"
+                                class="flex-1 min-w-[140px] px-2.5 py-1 bg-white border border-cream-300 rounded-lg text-xs sm:text-sm font-bold text-espresso-950 focus:outline-none focus:ring-2 focus:ring-crema-500">
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
                             <select aria-label="Status posisi ${escapeHtml(b.name)}"
                                 onchange="updateBaristaRoleDirect('${b.id}', this.value)"
                                 class="px-2.5 py-1 bg-cream-50 border border-cream-300 rounded-lg text-xs font-bold text-espresso-900 cursor-pointer">
@@ -2106,7 +2234,13 @@
                                 class="px-2 py-1 rounded-lg bg-cream-100 hover:bg-cream-200 text-espresso-800 text-[11px] font-bold cursor-pointer">
                                 Kustom
                             </button>
-                            <button type="button" onclick="deleteMasterBarista('${b.id}')" title="Hapus dari roster"
+                            <select aria-label="Pindahkan ${escapeHtml(b.name)} ke cabang lain di bulan ini"
+                                onchange="if(this.value) { moveBaristaToBranchInMonth('${b.id}', this.value); this.value=''; }"
+                                class="px-2 py-1 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg text-[11px] font-bold text-sky-900 cursor-pointer">
+                                <option value="">Mutasi Cabang...</option>
+                                ${moveOptionsHtml}
+                            </select>
+                            <button type="button" onclick="deleteMasterBarista('${b.id}')" title="Hapus dari roster bulan ini"
                                 class="p-1.5 rounded-lg text-espresso-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                             </button>
@@ -2117,10 +2251,30 @@
             lucide.createIcons();
         }
 
+        function updateBaristaNameDirect(baristaId, newName) {
+            if (!requireAdmin('mengubah nama barista')) return;
+            const branch = getCurrentBranch();
+            const roster = getMonthRoster(branch, activeMonth, false);
+            const b = roster.find(item => item.id === baristaId);
+            const trimmed = (newName || '').trim();
+            if (!b || !trimmed) {
+                renderMasterRosterList();
+                return;
+            }
+            const oldName = b.name;
+            b.name = trimmed;
+            saveState();
+            renderAll();
+            if (oldName !== trimmed) {
+                showToast(`Nama "${oldName}" diubah menjadi "${trimmed}" untuk ${formatMonthTitle(activeMonth)}.`);
+            }
+        }
+
         function updateBaristaRoleDirect(baristaId, newRole) {
             if (!requireAdmin('mengubah status posisi')) return;
             const branch = getCurrentBranch();
-            const b = branch?.roster.find(item => item.id === baristaId);
+            const roster = getMonthRoster(branch, activeMonth, false);
+            const b = roster.find(item => item.id === baristaId);
             if (!b) return;
             b.role = newRole;
             if (isHeadBarista(b) && (b.baseSalary || 0) === 0) {
@@ -2128,15 +2282,16 @@
             }
             saveState();
             renderAll();
-            showToast(`Posisi "${b.name}" diubah menjadi ${newRole}.`);
+            showToast(`Posisi "${b.name}" diubah menjadi ${newRole} (${formatMonthTitle(activeMonth)}).`);
         }
 
         function editCustomBaristaRole(baristaId) {
             if (!requireAdmin('mengubah status posisi')) return;
             const branch = getCurrentBranch();
-            const b = branch?.roster.find(item => item.id === baristaId);
+            const roster = getMonthRoster(branch, activeMonth, false);
+            const b = roster.find(item => item.id === baristaId);
             if (!b) return;
-            const custom = prompt(`Masukkan status posisi baru untuk ${b.name}:`, b.role || 'Barista');
+            const custom = prompt(`Masukkan status posisi baru untuk ${b.name} (${formatMonthTitle(activeMonth)}):`, b.role || 'Barista');
             if (custom && custom.trim()) {
                 b.role = custom.trim();
                 saveState();
@@ -2144,6 +2299,47 @@
                 renderAll();
                 showToast(`Posisi "${b.name}" diperbarui menjadi "${b.role}".`);
             }
+        }
+
+        function moveBaristaToBranchInMonth(baristaId, targetBranchId) {
+            if (!requireAdmin('memindahkan barista ke cabang lain')) return;
+            const sourceBranch = getCurrentBranch();
+            const targetBranch = state.branches.find(b => b.id === targetBranchId);
+            if (!sourceBranch || !targetBranch || sourceBranch.id === targetBranch.id) return;
+
+            const sourceRoster = getMonthRoster(sourceBranch, activeMonth, false);
+            const idx = sourceRoster.findIndex(b => b.id === baristaId);
+            if (idx === -1) return;
+
+            const [movedBarista] = sourceRoster.splice(idx, 1);
+            const targetRoster = getMonthRoster(targetBranch, activeMonth, true);
+
+            // Pastikan ID unik di cabang tujuan pada bulan aktif agar tidak bentrok dengan catatan yang sudah ada
+            let newId = movedBarista.id;
+            if (targetRoster.some(item => item.id === newId) || targetBranch.records?.[activeMonth]?.[newId]) {
+                newId = generateId();
+            }
+
+            const oldId = movedBarista.id;
+            movedBarista.id = newId;
+            targetRoster.push(movedBarista);
+
+            // Pindahkan juga catatan kehadiran & penyesuaian gaji pada bulan aktif jika ada
+            if (sourceBranch.records?.[activeMonth]?.[oldId]) {
+                if (!targetBranch.records[activeMonth]) targetBranch.records[activeMonth] = {};
+                targetBranch.records[activeMonth][newId] = sourceBranch.records[activeMonth][oldId];
+                delete sourceBranch.records[activeMonth][oldId];
+            }
+            if (sourceBranch.payrollAdjustments?.[activeMonth]?.[oldId]) {
+                if (!targetBranch.payrollAdjustments[activeMonth]) targetBranch.payrollAdjustments[activeMonth] = {};
+                targetBranch.payrollAdjustments[activeMonth][newId] = sourceBranch.payrollAdjustments[activeMonth][oldId];
+                delete sourceBranch.payrollAdjustments[activeMonth][oldId];
+            }
+
+            saveState();
+            renderMasterRosterList();
+            renderAll();
+            showToast(`"${movedBarista.name}" dipindahkan ke ${targetBranch.name} untuk ${formatMonthTitle(activeMonth)}.`);
         }
 
         function bulkAddMasterBaristas() {
@@ -2163,23 +2359,12 @@
                 return;
             }
 
-            const d = state.payrollDefaults;
+            const roster = getMonthRoster(branch, activeMonth, true);
             lines.forEach(entry => {
                 const parts = entry.split(/\s+-\s+/);
                 const name = parts[0].trim();
                 const role = (parts[1] && parts[1].trim()) ? parts[1].trim() : defaultRole;
-                const head = role.toLowerCase().includes('head');
-                branch.roster.push({
-                    id: generateId(),
-                    name,
-                    role,
-                    baseSalary: head ? d.headBaseSalary : 0,
-                    rates: { shift: head ? 0 : d.shift, full: head ? 0 : d.full, event: d.event, pulling: d.pulling },
-                    mealRates: { shift: d.mealShift, full: d.mealFull, event: d.mealEvent },
-                    overtimeRate: d.overtimePerHour,
-                    headExtraRate: d.headExtraDayPerDay,
-                    headExtraMealRate: d.headExtraMealPerDay
-                });
+                roster.push(buildDefaultBaristaItem(name, role));
             });
 
             textarea.value = '';
@@ -2187,21 +2372,22 @@
             saveState();
             renderMasterRosterList();
             renderAll();
-            showToast(`${lines.length} barista ditambahkan ke ${branch.name}.`);
+            showToast(`${lines.length} barista ditambahkan ke ${branch.name} (${formatMonthTitle(activeMonth)}).`);
         }
 
         function deleteMasterBarista(id) {
             if (!requireAdmin('menghapus barista')) return;
             const branch = getCurrentBranch();
-            if (!branch) return;
-            const idx = branch.roster.findIndex(b => b.id === id);
+            const roster = getMonthRoster(branch, activeMonth, false);
+            if (!branch || roster.length === 0) return;
+            const idx = roster.findIndex(b => b.id === id);
             if (idx !== -1) {
-                const name = branch.roster[idx].name;
-                branch.roster.splice(idx, 1);
+                const name = roster[idx].name;
+                roster.splice(idx, 1);
                 saveState();
                 renderMasterRosterList();
                 renderAll();
-                showToast(`"${name}" dihapus dari ${branch.name}.`);
+                showToast(`"${name}" dihapus dari roster ${branch.name} (${formatMonthTitle(activeMonth)}).`);
             }
         }
 
@@ -2392,7 +2578,8 @@
 
         function updateBaristaBaseSalary(baristaId, value) {
             if (!isAdmin) return;
-            const b = getCurrentBranch()?.roster.find(item => item.id === baristaId);
+            const roster = getMonthRoster(getCurrentBranch(), activeMonth, false);
+            const b = roster.find(item => item.id === baristaId);
             if (!b) return;
             b.baseSalary = Math.max(0, parseInt(value, 10) || 0);
             saveState();
@@ -2401,7 +2588,8 @@
 
         function updateBaristaRate(baristaId, rateKey, value) {
             if (!isAdmin) return;
-            const b = getCurrentBranch()?.roster.find(item => item.id === baristaId);
+            const roster = getMonthRoster(getCurrentBranch(), activeMonth, false);
+            const b = roster.find(item => item.id === baristaId);
             if (!b) return;
             if (!b.rates) b.rates = getBaristaRates(b);
             b.rates[rateKey] = Math.max(0, parseInt(value, 10) || 0);
@@ -2411,7 +2599,8 @@
 
         function updateBaristaMealRate(baristaId, mealKey, value) {
             if (!isAdmin) return;
-            const b = getCurrentBranch()?.roster.find(item => item.id === baristaId);
+            const roster = getMonthRoster(getCurrentBranch(), activeMonth, false);
+            const b = roster.find(item => item.id === baristaId);
             if (!b) return;
             if (!b.mealRates) b.mealRates = getBaristaMealRates(b);
             b.mealRates[mealKey] = Math.max(0, parseInt(value, 10) || 0);
@@ -2421,7 +2610,8 @@
 
         function updateBaristaHeadExtraMealRate(baristaId, value) {
             if (!isAdmin) return;
-            const b = getCurrentBranch()?.roster.find(item => item.id === baristaId);
+            const roster = getMonthRoster(getCurrentBranch(), activeMonth, false);
+            const b = roster.find(item => item.id === baristaId);
             if (!b) return;
             b.headExtraMealRate = Math.max(0, parseInt(value, 10) || 0);
             saveState();
@@ -2491,10 +2681,11 @@
         function applyDefaultRatesToAll() {
             if (!requireAdmin('menerapkan tarif standar')) return;
             const branch = getCurrentBranch();
-            if (!branch) return;
+            const roster = getMonthRoster(branch, activeMonth, false);
+            if (!branch || roster.length === 0) return;
             const d = state.payrollDefaults;
 
-            branch.roster.forEach(b => {
+            roster.forEach(b => {
                 const head = isHeadBarista(b);
                 b.baseSalary = head ? d.headBaseSalary : 0;
                 b.rates = { shift: head ? 0 : d.shift, full: head ? 0 : d.full, event: d.event, pulling: d.pulling };
@@ -2506,7 +2697,7 @@
 
             saveState();
             renderPayrollView();
-            showToast(`Tarif standar diterapkan ke seluruh barista di ${branch.name}.`);
+            showToast(`Tarif standar diterapkan ke seluruh barista di ${branch.name} (${formatMonthTitle(activeMonth)}).`);
         }
 
         function renderPayrollView() {
@@ -2516,7 +2707,7 @@
             if (!table) return;
 
             const branch = getCurrentBranch();
-            const allRoster = Array.isArray(branch?.roster) ? branch.roster : [];
+            const allRoster = getMonthRoster(branch, activeMonth, false);
             const rawFiltered = getFilteredRoster();
             const filteredBaristas = Array.isArray(rawFiltered) ? rawFiltered : allRoster;
 
@@ -2771,15 +2962,16 @@
         function copyPayrollWhatsApp() {
             if (!requireAdmin('menyalin slip gaji')) return;
             const branch = getCurrentBranch();
-            if (!branch || branch.roster.length === 0) {
-                showToast('Master Roster cabang ini masih kosong.', 'warning');
+            const roster = getMonthRoster(branch, activeMonth, false);
+            if (!branch || roster.length === 0) {
+                showToast('Roster cabang ini di bulan aktif masih kosong.', 'warning');
                 return;
             }
 
             const monthTitle = formatMonthTitle(activeMonth);
             let totalAllNet = 0;
 
-            const lines = branch.roster.map((b, idx) => {
+            const lines = roster.map((b, idx) => {
                 const p = computeBaristaPayroll(activeMonth, b);
                 totalAllNet += p.netPay;
 
@@ -2810,8 +3002,9 @@
         function exportPayrollCSV() {
             if (!requireAdmin('mengunduh CSV gaji')) return;
             const branch = getCurrentBranch();
-            if (!branch || branch.roster.length === 0) {
-                showToast('Master Roster cabang ini masih kosong.', 'warning');
+            const roster = getMonthRoster(branch, activeMonth, false);
+            if (!branch || roster.length === 0) {
+                showToast('Roster cabang ini di bulan aktif masih kosong.', 'warning');
                 return;
             }
 
@@ -2824,7 +3017,7 @@
                 'Bonus/Tip', 'Potongan', 'Total Gaji Bersih', 'Catatan'
             ];
 
-            const rows = branch.roster.map(b => {
+            const rows = roster.map(b => {
                 const p = computeBaristaPayroll(activeMonth, b);
                 return [
                     `"${branch.name.replace(/"/g, '""')}"`,
@@ -2864,15 +3057,16 @@
         // =========================================================================
         function copyMonthlyWhatsApp() {
             const branch = getCurrentBranch();
-            if (!branch || branch.roster.length === 0) {
-                showToast('Master Roster cabang ini masih kosong.', 'warning');
+            const roster = getMonthRoster(branch, activeMonth, false);
+            if (!branch || roster.length === 0) {
+                showToast('Roster cabang ini di bulan aktif masih kosong.', 'warning');
                 return;
             }
 
             const monthTitle = formatMonthTitle(activeMonth);
             let gS = 0, gF = 0, gE = 0, gSK = 0, gI = 0, gA = 0, gO = 0, gP = 0, gTotal = 0;
 
-            const lines = branch.roster.map((b, idx) => {
+            const lines = roster.map((b, idx) => {
                 const t = computeBaristaMonthlyTotals(activeMonth, b.id);
                 gS += t.shift; gF += t.full; gE += t.event;
                 gSK += t.sakit; gI += t.izin; gA += t.alpha; gO += t.off;
@@ -2902,8 +3096,9 @@
 
         function exportMonthlyCSV() {
             const branch = getCurrentBranch();
-            if (!branch || branch.roster.length === 0) {
-                showToast('Master Roster cabang ini masih kosong.', 'warning');
+            const roster = getMonthRoster(branch, activeMonth, false);
+            if (!branch || roster.length === 0) {
+                showToast('Roster cabang ini di bulan aktif masih kosong.', 'warning');
                 return;
             }
 
@@ -2918,7 +3113,7 @@
                 ...dayHeaders
             ];
 
-            const rows = branch.roster.map(b => {
+            const rows = roster.map(b => {
                 const t = computeBaristaMonthlyTotals(activeMonth, b.id);
                 const dailyCols = [];
                 for (let d = 1; d <= daysCount; d++) {
@@ -2998,10 +3193,16 @@
                     if (!Array.isArray(parsed.branches) || parsed.branches.length === 0) {
                         throw new Error('Format JSON tidak valid');
                     }
+                    const baseBranches = createDefaultBranches();
                     state.adminPin = parsed.adminPin || state.adminPin;
                     state.payrollDefaults = { ...DEFAULT_PAYROLL_DEFAULTS, ...(parsed.payrollDefaults || {}) };
-                    state.branches = parsed.branches;
-                    state.activeBranchId = parsed.activeBranchId || parsed.branches[0].id;
+                    state.branches = baseBranches.map((defB, i) => {
+                        const found = parsed.branches.find(pb => pb.id === defB.id) || parsed.branches[i];
+                        return normalizeBranchStructure(defB, found, activeMonth);
+                    });
+                    state.activeBranchId = state.branches.some(b => b.id === parsed.activeBranchId)
+                        ? parsed.activeBranchId
+                        : state.branches[0].id;
                     saveState();
                     syncRateInputsFromState();
                     closeDataModal();
