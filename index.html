@@ -993,6 +993,15 @@
         const STORAGE_KEY = 'brewshift_monthly_5branches_v2';
         const LEGACY_STORAGE_KEY = 'brewshift_monthly_5branches_v1';
         const FIREBASE_CFG_STORAGE_KEY = 'brewshift_firebase_custom_config_v1';
+        const BUILTIN_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyDQXhrJLEmYOb1kkDVPSH0PvuUQSPMcDNw",
+            authDomain: "absen-crew.firebaseapp.com",
+            projectId: "absen-crew",
+            storageBucket: "absen-crew.firebasestorage.app",
+            messagingSenderId: "270196180309",
+            appId: "1:270196180309:web:a23f4d6e981c0e0e3ddbdc",
+            measurementId: "G-99TBC20FVY"
+        };
         const ADMIN_SESSION_KEY = 'brewshift_admin_unlocked_v1';
         const BARISTA_SESSION_KEY = 'brewshift_barista_session_v1';
         const DEFAULT_ADMIN_PIN = '1234';
@@ -3161,11 +3170,11 @@
             document.getElementById('currentPinDisplay').textContent = state.adminPin || DEFAULT_ADMIN_PIN;
             document.getElementById('newAdminPinInput').value = '';
             const savedFbCfg = localStorage.getItem(FIREBASE_CFG_STORAGE_KEY) || '';
-            const fbInput = document.getElementById('firebaseConfigInput');
-            const fbStatus = document.getElementById('firebaseConfigStatus');
-            if (fbInput) fbInput.value = savedFbCfg;
+            if (fbInput) fbInput.value = savedFbCfg || JSON.stringify(BUILTIN_FIREBASE_CONFIG);
             if (fbStatus) {
-                fbStatus.textContent = savedFbCfg ? 'Status: Konfigurasi tersimpan' : 'Status: Belum diatur (Mode Lokal)';
+                fbStatus.textContent = savedFbCfg
+                    ? 'Status: Menggunakan konfigurasi kustom'
+                    : `Status: Terhubung otomatis ke ${BUILTIN_FIREBASE_CONFIG.projectId}`;
             }
             const modal = document.getElementById('dataModal');
             modal.classList.remove('hidden');
@@ -3354,6 +3363,9 @@
                 if (customRaw) return JSON.parse(customRaw);
             } catch (e) {
                 console.error('Gagal membaca custom firebase config:', e);
+            }
+            if (typeof BUILTIN_FIREBASE_CONFIG !== 'undefined' && BUILTIN_FIREBASE_CONFIG) {
+                return BUILTIN_FIREBASE_CONFIG;
             }
             return null;
         }
