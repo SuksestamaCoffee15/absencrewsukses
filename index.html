@@ -248,8 +248,8 @@
                         <div>
                             <label for="dashboardSearchInput" class="block text-[11px] font-bold text-slate-600 mb-1">Cari Nama Barista</label>
                             <div class="relative">
-                                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                                <input type="text" id="dashboardSearchInput" oninput="renderAll()" placeholder="Ketik nama barista..."
+                                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                <input type="text" id="dashboardSearchInput" oninput="handleBaristaSearch()" onkeyup="handleBaristaSearch()" onchange="handleBaristaSearch()" autocomplete="off" placeholder="Ketik nama barista..."
                                     class="w-full pl-8 pr-7 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
                                 <button type="button" id="clearSearchBtn" onclick="clearBaristaSearch()" title="Hapus pencarian"
                                     class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer">
@@ -912,16 +912,26 @@
             openBranchModal('add');
         };
 
+        let baristaSearchTerm = '';
+
+        window.handleBaristaSearch = function() {
+            const inp = document.getElementById('dashboardSearchInput');
+            baristaSearchTerm = (inp ? inp.value : '').trim().toLowerCase();
+            renderAll();
+        };
+
         window.clearBaristaSearch = function() {
             const inp = document.getElementById('dashboardSearchInput');
             if (inp) inp.value = '';
+            baristaSearchTerm = '';
             renderAll();
         };
 
         function getFilteredRoster(monthKey = getMonthKey(), branchId = state.activeBranchId) {
             const roster = getRosterForMonthBranch(monthKey, branchId);
             const roleFilter = document.getElementById('filterRoleSelect')?.value || 'ALL';
-            const searchQuery = (document.getElementById('dashboardSearchInput')?.value || '').trim().toLowerCase();
+            const inp = document.getElementById('dashboardSearchInput');
+            const searchQuery = (inp ? inp.value : baristaSearchTerm).trim().toLowerCase();
             const clearBtn = document.getElementById('clearSearchBtn');
             if (clearBtn) clearBtn.classList.toggle('hidden', !searchQuery);
 
