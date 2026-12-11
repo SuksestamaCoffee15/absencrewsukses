@@ -459,9 +459,9 @@
 
                 <!-- ==================== 3. SLICE: ABSEN KAMERA MASUK & PULANG ==================== -->
                 <section id="sliceAbsenSection" class="hidden space-y-5">
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                        <!-- Camera Capture Card -->
-                        <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/70 shadow-2xs p-5 space-y-4">
+                    <div id="absenSectionGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <!-- Camera Capture Card (Only visible for Barista login) -->
+                        <div id="absenCameraCard" class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/70 shadow-2xs p-5 space-y-4">
                             <div class="flex items-start justify-between gap-2">
                                 <div>
                                     <h2 class="text-sm sm:text-base font-bold text-slate-900">Absen Masuk &amp; Pulang</h2>
@@ -470,7 +470,7 @@
                                 <span id="absenLiveClock" class="px-2.5 py-1 rounded-xl bg-navblue-50 text-navblue-900 font-mono text-xs font-bold shrink-0">--:--:--</span>
                             </div>
 
-                            <!-- Barista Selector (Auto-locked for Barista login, selectable for Admin) -->
+                            <!-- Barista Selector (Auto-locked for Barista login) -->
                             <div id="absenSelectorGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div>
                                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cabang</label>
@@ -488,7 +488,7 @@
 
                             <!-- Live Camera Viewfinder (No File Input / No Gallery Picker) -->
                             <div class="relative rounded-2xl overflow-hidden bg-slate-950 aspect-[4/3] flex items-center justify-center border border-slate-800">
-                                <video id="absenVideoPreview" autoplay playsinline muted class="w-full h-full object-cover transform -scale-x-100 hidden"></video>
+                                <video id="absenVideoPreview" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
                                 <img id="absenCapturedPreview" alt="Hasil Foto Absen" class="w-full h-full object-cover hidden">
                                 <canvas id="absenCaptureCanvas" class="hidden"></canvas>
 
@@ -568,15 +568,53 @@
                         </div>
 
                         <!-- Today's Clock-In / Clock-Out History with Photo Proofs -->
-                        <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/70 shadow-2xs overflow-hidden flex flex-col">
-                            <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <div>
-                                    <h3 class="text-sm sm:text-base font-bold text-slate-900">Riwayat Absen Masuk &amp; Pulang</h3>
-                                    <p id="absenLogSubtitle" class="text-xs text-slate-500 mt-0.5">Bukti foto langsung &amp; jam kehadiran hari ini</p>
+                        <div id="absenHistoryCard" class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/70 shadow-2xs overflow-hidden flex flex-col">
+                            <div class="p-5 border-b border-slate-100 space-y-3">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div>
+                                        <h3 class="text-sm sm:text-base font-bold text-slate-900">Riwayat Absen Masuk &amp; Pulang</h3>
+                                        <p id="absenLogSubtitle" class="text-xs text-slate-500 mt-0.5">Bukti foto langsung &amp; jam kehadiran</p>
+                                    </div>
+                                    <button type="button" id="absenResetHistoryFilterBtn" onclick="resetAbsenHistoryFilters()" class="hidden self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-[11px] font-semibold transition">
+                                        <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                                        <span>Reset Filter Riwayat</span>
+                                    </button>
                                 </div>
-                                <input type="date" id="absenLogDateInput" onchange="renderAbsenClockLog()" class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800">
+
+                                <!-- Admin/HR History Filter Bar -->
+                                <div id="absenAdminHistoryFilters" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
+                                    <div>
+                                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Cabang</label>
+                                        <select id="absenHistBranchFilter" onchange="onAbsenHistBranchChange()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800">
+                                            <option value="ALL">Semua Cabang</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Nama Barista</label>
+                                        <select id="absenHistBaristaFilter" onchange="renderAbsenClockLog()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800">
+                                            <option value="ALL">Semua Barista</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Tipe Absen</label>
+                                        <select id="absenHistTypeFilter" onchange="renderAbsenClockLog()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800">
+                                            <option value="ALL">Masuk &amp; Pulang</option>
+                                            <option value="MASUK">Absen Masuk</option>
+                                            <option value="PULANG">Absen Pulang</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Tanggal</label>
+                                        <input type="date" id="absenLogDateInput" onchange="renderAbsenClockLog()" class="w-full px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800">
+                                    </div>
+                                </div>
+
+                                <!-- Barista Simple Date Filter -->
+                                <div id="absenBaristaDateWrapper" class="flex items-center justify-end">
+                                    <input type="date" id="absenBaristaDateInput" onchange="syncBaristaAbsenDate(this.value)" class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800">
+                                </div>
                             </div>
-                            <div id="absenClockLogList" class="p-5 space-y-3 overflow-y-auto max-h-[560px]">
+                            <div id="absenClockLogList" class="p-5 space-y-3 overflow-y-auto max-h-[620px]">
                                 <!-- Dynamic clock logs with live-captured photo thumbnails -->
                             </div>
                         </div>
@@ -1254,6 +1292,7 @@
             const merged = normalizeStateShape({ ...remoteObj, ...preservedUi });
             merged.updatedAt = remoteTs;
             state = merged;
+            reconcileClockLogsToAttendance(false);
 
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1781,7 +1820,7 @@
             const titles = {
                 dashboard: 'Dashboard',
                 tim: 'Tim & Roster Barista',
-                absen: 'Kehadiran — Absen Masuk & Pulang',
+                absen: sessionRole === 'admin' ? 'Kehadiran — Riwayat Absensi Foto Barista' : 'Kehadiran — Absen Masuk & Pulang',
                 matriks: 'Rekap Kehadiran — Matriks Bulanan',
                 harian: 'Rekap Kehadiran — Rekap Absen Harian',
                 gaji: 'Gaji & Slip Gaji',
@@ -2257,9 +2296,17 @@
             // Fallback otomatis: baca catatan absen kamera (clockLogs) pada tanggal tersebut jika sel manual masih kosong
             if (monthKey && Array.isArray(state.clockLogs) && state.clockLogs.length > 0) {
                 const dateStr = `${monthKey}-${String(day).padStart(2, '0')}`;
-                const dayLogs = state.clockLogs.filter(
-                    l => l.branchId === branchId && l.baristaId === baristaId && l.date === dateStr
-                );
+                const branchObj = state.branches.find(b => b.id === branchId);
+                const baristaObj = branchObj?.baristas.find(x => x.id === baristaId);
+                const targetNameLower = String(baristaObj?.name || '').trim().toLowerCase();
+
+                const dayLogs = state.clockLogs.filter(l => {
+                    if (l.date !== dateStr) return false;
+                    if (l.branchId === branchId && l.baristaId === baristaId) return true;
+                    if (targetNameLower && l.branchId === branchId && String(l.baristaName || '').trim().toLowerCase() === targetNameLower) return true;
+                    return false;
+                });
+
                 if (dayLogs.length > 0) {
                     const masukLog = dayLogs.find(l => l.type === 'MASUK');
                     const pulangLog = dayLogs.find(l => l.type === 'PULANG');
@@ -2284,393 +2331,58 @@
             };
         }
 
-        function setCellRecord(branchId, monthKey, baristaId, day, status, pulling, note) {
-            if (!state.attendance[branchId]) state.attendance[branchId] = {};
-            if (!state.attendance[branchId][monthKey]) state.attendance[branchId][monthKey] = {};
-            if (!state.attendance[branchId][monthKey][baristaId]) state.attendance[branchId][monthKey][baristaId] = {};
-            state.attendance[branchId][monthKey][baristaId][String(day)] = {
-                status: status || '',
-                pulling: Number(pulling) || 0,
-                note: note || ''
-            };
-            saveState();
-        }
+        function reconcileClockLogsToAttendance(persist = false) {
+            if (!Array.isArray(state.clockLogs) || state.clockLogs.length === 0) return;
+            let changed = false;
 
-        function computeMonthlyStats(branchId, baristaId) {
-            const stats = { S: 0, F: 0, E: 0, SK: 0, I: 0, A: 0, O: 0, pulling: 0, totalShifts: 0 };
-            const monthKey = getMonthKey(state.selectedYear, state.selectedMonth);
-            if (!monthKey) return stats;
-            const days = getDaysInMonth(state.selectedYear, state.selectedMonth);
-            for (let d = 1; d <= days; d++) {
-                const rec = getCellRecord(branchId, monthKey, baristaId, d);
-                if (rec.status && Object.prototype.hasOwnProperty.call(stats, rec.status)) {
-                    stats[rec.status] += 1;
+            state.clockLogs.forEach(log => {
+                if (!log || !log.date || !log.branchId) return;
+                const parts = String(log.date).split('-');
+                if (parts.length !== 3) return;
+                const mKey = getMonthKey(Number(parts[0]), Number(parts[1]) - 1);
+                const dayNum = Number(parts[2]);
+                if (!mKey || !dayNum) return;
+
+                const branch = state.branches.find(b => b.id === log.branchId);
+                if (!branch) return;
+
+                let targetBarista = branch.baristas.find(b => b.id === log.baristaId);
+                if (!targetBarista && log.baristaName) {
+                    const low = String(log.baristaName).trim().toLowerCase();
+                    targetBarista = branch.baristas.find(b => String(b.name || '').trim().toLowerCase() === low);
                 }
-                stats.pulling += Number(rec.pulling) || 0;
-            }
-            stats.totalShifts = stats.S + stats.F + stats.E;
-            return stats;
-        }
+                if (!targetBarista) return;
 
-        // =========================================================
-        // RENDER 1: DASHBOARD SLICE
-        // =========================================================
-        function renderDashboardSlice() {
-            const entries = getScopedEntries();
-            const isAll = state.selectedBranchId === 'ALL';
-            document.getElementById('kpiActiveBaristas').textContent = entries.length;
-            document.getElementById('kpiBranchLabel').textContent = getBranchLabel();
-            document.getElementById('dashboardSubtitle').textContent = `${getBranchLabel()} • ${getPeriodLabel()}`;
+                const existing = state.attendance?.[branch.id]?.[mKey]?.[targetBarista.id]?.[String(dayNum)];
+                if (!existing || !existing.status) {
+                    const dayLogs = state.clockLogs.filter(l =>
+                        l.date === log.date &&
+                        l.branchId === branch.id &&
+                        (l.baristaId === targetBarista.id || String(l.baristaName || '').trim().toLowerCase() === String(targetBarista.name || '').trim().toLowerCase())
+                    );
+                    const masukLog = dayLogs.find(l => l.type === 'MASUK');
+                    const pulangLog = dayLogs.find(l => l.type === 'PULANG');
+                    const primary = masukLog || pulangLog || log;
+                    const note = [
+                        masukLog ? `Masuk ${masukLog.time}` : '',
+                        pulangLog ? `Pulang ${pulangLog.time}` : '',
+                        primary.note || ''
+                    ].filter(Boolean).join(' | ');
 
-            let sumS = 0, sumF = 0, sumE = 0, sumPull = 0;
-            let topPullName = '-';
-            let topPullVal = 0;
-
-            const tbody = document.getElementById('dashboardSummaryBody');
-            if (!tbody) return;
-
-            if (entries.length === 0) {
-                document.getElementById('kpiTotalS').textContent = '0';
-                document.getElementById('kpiTotalF').textContent = '0';
-                document.getElementById('kpiTotalE').textContent = '0';
-                document.getElementById('kpiTotalPulling').textContent = '0';
-                document.getElementById('kpiTopPulling').textContent = 'Top: -';
-                document.getElementById('kpiGrandShifts').textContent = '0';
-                document.getElementById('kpiShiftFormula').textContent = 'S(0) + F(0) + E(0)';
-                tbody.innerHTML = `<tr><td colspan="12" class="py-10 text-center text-xs text-slate-400">Pilih Cabang, Bulan, dan Tahun pada filter di atas untuk menampilkan rekap kehadiran.</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = entries.map(({ branch, barista }, idx) => {
-                const st = computeMonthlyStats(branch.id, barista.id);
-                sumS += st.S;
-                sumF += st.F;
-                sumE += st.E;
-                sumPull += st.pulling;
-                if (st.pulling > topPullVal) {
-                    topPullVal = st.pulling;
-                    topPullName = `${barista.name} (${st.pulling})`;
-                }
-                const branchTag = isAll ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">${escapeHTML(branch.abbr)}</span>` : '';
-                return `
-                    <tr class="hover:bg-slate-50/80 transition">
-                        <td class="py-3 px-4 font-mono text-slate-400">${idx + 1}</td>
-                        <td class="py-3 px-4 font-bold text-slate-900">${escapeHTML(barista.name)}${branchTag}</td>
-                        <td class="py-3 px-4 text-slate-600">${escapeHTML(barista.role)}</td>
-                        <td class="py-3 px-3 text-center font-mono font-semibold text-amber-600">${st.S}</td>
-                        <td class="py-3 px-3 text-center font-mono font-semibold text-emerald-600">${st.F}</td>
-                        <td class="py-3 px-3 text-center font-mono font-semibold text-indigo-600">${st.E}</td>
-                        <td class="py-3 px-3 text-center font-mono text-yellow-700">${st.SK}</td>
-                        <td class="py-3 px-3 text-center font-mono text-sky-600">${st.I}</td>
-                        <td class="py-3 px-3 text-center font-mono text-rose-600">${st.A}</td>
-                        <td class="py-3 px-3 text-center font-mono text-slate-500">${st.O}</td>
-                        <td class="py-3 px-3 text-center font-mono font-semibold text-orange-600">${st.pulling}</td>
-                        <td class="py-3 px-4 text-right font-mono font-extrabold text-slate-900">${st.totalShifts}</td>
-                    </tr>
-                `;
-            }).join('');
-
-            const grandShifts = sumS + sumF + sumE;
-            document.getElementById('kpiTotalS').textContent = sumS;
-            document.getElementById('kpiTotalF').textContent = sumF;
-            document.getElementById('kpiTotalE').textContent = sumE;
-            document.getElementById('kpiTotalPulling').textContent = sumPull;
-            document.getElementById('kpiTopPulling').textContent = `Top: ${topPullName}`;
-            document.getElementById('kpiGrandShifts').textContent = grandShifts;
-            document.getElementById('kpiShiftFormula').textContent = `S(${sumS}) + F(${sumF}) + E(${sumE})`;
-        }
-
-        // =========================================================
-        // RENDER 2: TIM / ROSTER
-        // =========================================================
-        window.openAddTimModal = function(tab = 'single') {
-            if (sessionRole !== 'admin') return;
-            populateRosterFormBranches();
-            if (state.selectedBranchId && state.selectedBranchId !== 'ALL') {
-                const s1 = document.getElementById('newBaristaBranchSelect');
-                const s2 = document.getElementById('bulkBaristaBranchSelect');
-                if (s1) s1.value = state.selectedBranchId;
-                if (s2) s2.value = state.selectedBranchId;
-            }
-            switchAddTimTab(tab);
-            document.getElementById('addTimModal').classList.remove('hidden');
-        };
-
-        window.closeAddTimModal = function() {
-            document.getElementById('addTimModal').classList.add('hidden');
-        };
-
-        window.switchAddTimTab = function(tab) {
-            const tSingle = document.getElementById('timTabSingle');
-            const tBulk = document.getElementById('timTabBulk');
-            const fSingle = document.getElementById('timFormSingle');
-            const fBulk = document.getElementById('timFormBulk');
-            if (tab === 'bulk') {
-                tBulk.className = 'py-2 text-xs font-semibold rounded-xl bg-white text-navblue-900 shadow-xs transition';
-                tSingle.className = 'py-2 text-xs font-semibold rounded-xl text-slate-500 hover:text-slate-800 transition';
-                fBulk.classList.remove('hidden');
-                fSingle.classList.add('hidden');
-            } else {
-                tSingle.className = 'py-2 text-xs font-semibold rounded-xl bg-white text-navblue-900 shadow-xs transition';
-                tBulk.className = 'py-2 text-xs font-semibold rounded-xl text-slate-500 hover:text-slate-800 transition';
-                fSingle.classList.remove('hidden');
-                fBulk.classList.add('hidden');
-            }
-        };
-
-        window.addSingleBarista = function() {
-            if (sessionRole !== 'admin') return;
-            const branchSel = document.getElementById('newBaristaBranchSelect');
-            const targetBranchId = branchSel ? branchSel.value : '';
-            if (!targetBranchId) {
-                showToast('Pilih cabang tujuan terlebih dahulu.');
-                return;
-            }
-            const nameInp = document.getElementById('newBaristaName');
-            const roleSel = document.getElementById('newBaristaRole');
-            const mVal = document.getElementById('newBaristaMonthSelect')?.value;
-            const yVal = document.getElementById('newBaristaYearSelect')?.value;
-            const name = nameInp.value.trim();
-            const role = roleSel.value || 'Barista';
-            if (!name) {
-                showToast('Masukkan nama barista.');
-                return;
-            }
-            const branch = state.branches.find(b => b.id === targetBranchId);
-            if (!branch) return;
-
-            const monthKeys = [];
-            if (mVal && mVal !== 'ALL' && yVal && yVal !== 'ALL') {
-                monthKeys.push(getMonthKey(yVal, mVal));
-            } else if (mVal && mVal !== 'ALL' && (!yVal || yVal === 'ALL')) {
-                [2025, 2026, 2027, 2028].forEach(yr => monthKeys.push(getMonthKey(yr, mVal)));
-            }
-
-            branch.baristas.push({
-                id: 'bar-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-                name,
-                role,
-                active: true,
-                monthKeys
-            });
-            nameInp.value = '';
-            saveState();
-            closeAddTimModal();
-            renderBranchTabs();
-            populateKasbonFormBaristas();
-            renderAll();
-            const periodInfo = monthKeys.length === 1 ? ` (Bulan ${MONTH_NAMES[Number(mVal)]} ${yVal})` : '';
-            showToast(`${name} (${role}) ditambahkan ke ${branch.name}${periodInfo}.`);
-        };
-
-        window.addBulkBaristas = function() {
-            if (sessionRole !== 'admin') return;
-            const branchSel = document.getElementById('bulkBaristaBranchSelect');
-            const targetBranchId = branchSel ? branchSel.value : '';
-            if (!targetBranchId) {
-                showToast('Pilih cabang tujuan terlebih dahulu.');
-                return;
-            }
-            const raw = document.getElementById('bulkBaristaTextarea').value;
-            const defaultRole = document.getElementById('bulkDefaultRole').value || 'Barista';
-            const mVal = document.getElementById('bulkBaristaMonthSelect')?.value;
-            const yVal = document.getElementById('bulkBaristaYearSelect')?.value;
-            const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
-            if (lines.length === 0) {
-                showToast('Masukkan minimal satu nama barista.');
-                return;
-            }
-            const branch = state.branches.find(b => b.id === targetBranchId);
-            if (!branch) return;
-
-            const monthKeys = [];
-            if (mVal && mVal !== 'ALL' && yVal && yVal !== 'ALL') {
-                monthKeys.push(getMonthKey(yVal, mVal));
-            } else if (mVal && mVal !== 'ALL' && (!yVal || yVal === 'ALL')) {
-                [2025, 2026, 2027, 2028].forEach(yr => monthKeys.push(getMonthKey(yr, mVal)));
-            }
-
-            lines.forEach((line, i) => {
-                const parts = line.split('-').map(p => p.trim());
-                const name = parts[0];
-                const role = parts[1] || defaultRole;
-                if (name) {
-                    branch.baristas.push({
-                        id: 'bar-' + Date.now() + '-' + i,
-                        name,
-                        role,
-                        active: true,
-                        monthKeys: [...monthKeys]
-                    });
-                }
-            });
-            document.getElementById('bulkBaristaTextarea').value = '';
-            saveState();
-            closeAddTimModal();
-            renderBranchTabs();
-            populateKasbonFormBaristas();
-            renderAll();
-            showToast(`${lines.length} barista berhasil diimpor ke ${branch.name}.`);
-        };
-
-        window.updateBaristaRole = function(branchId, baristaId, newRole) {
-            if (sessionRole !== 'admin') return;
-            const branch = state.branches.find(b => b.id === branchId);
-            const bar = branch?.baristas.find(x => x.id === baristaId);
-            if (!bar) return;
-            bar.role = newRole;
-            saveState();
-            renderAll();
-            showToast(`Posisi ${bar.name} diubah ke ${newRole}.`);
-        };
-
-        window.deleteBarista = function(branchId, baristaId) {
-            if (sessionRole !== 'admin') return;
-            const branch = state.branches.find(b => b.id === branchId);
-            if (!branch) return;
-            branch.baristas = branch.baristas.filter(x => x.id !== baristaId);
-            saveState();
-            renderBranchTabs();
-            populateKasbonFormBaristas();
-            renderAll();
-            showToast('Barista dihapus dari daftar.');
-        };
-
-        function renderRosterSlice() {
-            populateRosterFormBranches();
-            const entries = getScopedEntries();
-            const isAdmin = sessionRole === 'admin';
-            const isAll = state.selectedBranchId === 'ALL';
-            const hasBranchSelected = Boolean(state.selectedBranchId);
-            document.getElementById('rosterBranchSubtitle').textContent = hasBranchSelected
-                ? `${getBranchLabel()} • ${entries.length} anggota tim`
-                : 'Pilih cabang pada filter di atas untuk melihat anggota tim';
-
-            const roles = ['Head Barista', 'Senior Barista', 'Barista', 'Junior Barista', 'Probation', 'Part-time'];
-            const wrapper = document.getElementById('rosterContentWrapper');
-            if (!wrapper) return;
-
-            if (!hasBranchSelected) {
-                wrapper.innerHTML = `
-                    <div class="p-10 sm:p-12 text-center space-y-2.5">
-                        <div class="w-12 h-12 rounded-2xl bg-navblue-50 text-navblue-700 flex items-center justify-center mx-auto">
-                            <i data-lucide="store" class="w-6 h-6"></i>
-                        </div>
-                        <h3 class="text-sm font-extrabold text-slate-900">Cabang Belum Dipilih</h3>
-                        <p class="text-xs text-slate-500 max-w-sm mx-auto">Silakan pilih cabang pada filter di atas untuk menampilkan daftar anggota tim.</p>
-                    </div>
-                `;
-                if (window.lucide) lucide.createIcons();
-                return;
-            }
-
-            if (entries.length === 0) {
-                wrapper.innerHTML = `
-                    <div class="p-10 sm:p-12 text-center space-y-3">
-                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
-                            <i data-lucide="users" class="w-6 h-6"></i>
-                        </div>
-                        <div class="space-y-1">
-                            <h3 class="text-sm font-extrabold text-slate-900">Belum Ada Data Tim</h3>
-                            <p class="text-xs text-slate-500 max-w-sm mx-auto">
-                                Belum ada anggota tim yang terdaftar pada <strong>${escapeHTML(getBranchLabel())}</strong>.
-                            </p>
-                        </div>
-                        ${isAdmin ? `
-                            <div class="pt-1">
-                                <button type="button" onclick="openAddTimModal('single')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-navblue-900 hover:bg-navblue-800 text-white text-xs font-semibold transition">
-                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                                    <span>Tambah Anggota Tim</span>
-                                </button>
-                            </div>
-                        ` : ''}
-                    </div>
-                `;
-                if (window.lucide) lucide.createIcons();
-                return;
-            }
-
-            wrapper.innerHTML = `
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-slate-50/80 border-b border-slate-200/70 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                <th class="py-3 px-4 w-12">No</th>
-                                <th class="py-3 px-4">Nama Barista</th>
-                                <th class="py-3 px-4">Jabatan / Posisi</th>
-                                ${isAdmin ? `<th class="py-3 px-4 text-right">Aksi</th>` : ''}
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 text-xs">
-                            ${entries.map(({ branch, barista }, idx) => {
-                                const branchBadge = isAll ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">${escapeHTML(branch.abbr)}</span>` : '';
-                                const roleCell = isAdmin
-                                    ? `<select onchange="updateBaristaRole('${branch.id}', '${barista.id}', this.value)" class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800">
-                                        ${roles.map(r => `<option value="${r}" ${barista.role === r ? 'selected' : ''}>${r}</option>`).join('')}
-                                       </select>`
-                                    : `<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">${escapeHTML(barista.role)}</span>`;
-
-                                return `
-                                    <tr class="hover:bg-slate-50/80 transition">
-                                        <td class="py-3 px-4 text-slate-400 font-mono">${idx + 1}</td>
-                                        <td class="py-3 px-4 font-bold text-slate-900">${escapeHTML(barista.name)}${branchBadge}</td>
-                                        <td class="py-3 px-4">${roleCell}</td>
-                                        ${isAdmin ? `
-                                            <td class="py-3 px-4 text-right">
-                                                <button type="button" onclick="deleteBarista('${branch.id}', '${barista.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-semibold transition">Hapus</button>
-                                            </td>
-                                        ` : ''}
-                                    </tr>
-                                `;
-                            }).join('')}
-                        </tbody>
-                    </table>
-                </div>
-            `;
-        }
-
-        // =========================================================
-        // RENDER 3: ABSEN KAMERA LANGSUNG (MASUK & PULANG)
-        // =========================================================
-        function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
-            const R = 6371000;
-            const toRad = (deg) => deg * Math.PI / 180;
-            const dLat = toRad(lat2 - lat1);
-            const dLon = toRad(lon2 - lon1);
-            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
-                      Math.sin(dLon / 2) * Math.sin(dLon / 2);
-            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-            return R * c;
-        }
-
-        function startAbsenGpsWatch() {
-            if (!navigator.geolocation) {
-                updateAbsenGpsUI('Perangkat tidak mendukung GPS.');
-                return;
-            }
-            if (absenGpsWatchId !== null) return;
-            absenGpsWatchId = navigator.geolocation.watchPosition(
-                (pos) => {
-                    currentUserCoords = {
-                        lat: pos.coords.latitude,
-                        lng: pos.coords.longitude,
-                        accuracy: pos.coords.accuracy
+                    if (!state.attendance[branch.id]) state.attendance[branch.id] = {};
+                    if (!state.attendance[branch.id][mKey]) state.attendance[branch.id][mKey] = {};
+                    if (!state.attendance[branch.id][mKey][targetBarista.id]) state.attendance[branch.id][mKey][targetBarista.id] = {};
+                    state.attendance[branch.id][mKey][targetBarista.id][String(dayNum)] = {
+                        status: primary.shiftType || 'S',
+                        pulling: existing ? (Number(existing.pulling) || 0) : 0,
+                        note
                     };
-                    updateAbsenGpsUI();
-                },
-                (err) => {
-                    currentUserCoords = null;
-                    updateAbsenGpsUI('Izin lokasi ditolak atau sinyal GPS tidak tersedia.');
-                },
-                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-            );
-        }
+                    changed = true;
+                }
+            });
 
-        function stopAbsenGpsWatch() {
-            if (absenGpsWatchId !== null && navigator.geolocation) {
-                navigator.geolocation.clearWatch(absenGpsWatchId);
-                absenGpsWatchId = null;
+            if (changed && persist) {
+                saveState();
             }
         }
 
@@ -2784,72 +2496,141 @@
         }
 
         function initAbsenCameraView() {
+            const isAdmin = sessionRole === 'admin';
+            const cameraCard = document.getElementById('absenCameraCard');
+            const historyCard = document.getElementById('absenHistoryCard');
+            const adminFilters = document.getElementById('absenAdminHistoryFilters');
+            const baristaDateWrap = document.getElementById('absenBaristaDateWrapper');
+            const resetHistBtn = document.getElementById('absenResetHistoryFilterBtn');
+            const navAbsenSpan = document.querySelector('#navBtn-absen span');
+
+            if (navAbsenSpan) {
+                navAbsenSpan.textContent = isAdmin ? 'Riwayat Absen' : 'Absen';
+            }
+
+            const dateInp = document.getElementById('absenLogDateInput');
+            const baristaDateInp = document.getElementById('absenBaristaDateInput');
+            const todayStr = (() => {
+                const now = new Date();
+                return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            })();
+
+            if (isAdmin) {
+                // Admin / HR: Sembunyikan kamera absen masuk/pulang, tampilkan riwayat per cabang full-width
+                stopAbsenCamera();
+                stopAbsenGpsWatch();
+                if (cameraCard) cameraCard.classList.add('hidden');
+                if (historyCard) {
+                    historyCard.classList.remove('lg:col-span-7');
+                    historyCard.classList.add('lg:col-span-12');
+                }
+                if (adminFilters) adminFilters.classList.remove('hidden');
+                if (baristaDateWrap) baristaDateWrap.classList.add('hidden');
+                if (resetHistBtn) resetHistBtn.classList.remove('hidden');
+
+                populateAdminAbsenHistoryFilters();
+                renderAbsenClockLog();
+                return;
+            }
+
+            // Mode Barista: Tampilkan kamera absen masuk & pulang
+            if (cameraCard) cameraCard.classList.remove('hidden');
+            if (historyCard) {
+                historyCard.classList.remove('lg:col-span-12');
+                historyCard.classList.add('lg:col-span-7');
+            }
+            if (adminFilters) adminFilters.classList.add('hidden');
+            if (baristaDateWrap) baristaDateWrap.classList.remove('hidden');
+            if (resetHistBtn) resetHistBtn.classList.add('hidden');
+
+            if (dateInp && !dateInp.value) dateInp.value = todayStr;
+            if (baristaDateInp) baristaDateInp.value = dateInp?.value || todayStr;
+
             if (!absenClockTimer) {
                 absenClockTimer = setInterval(updateAbsenLiveClock, 1000);
             }
             updateAbsenLiveClock();
             startAbsenGpsWatch();
 
-            const dateInp = document.getElementById('absenLogDateInput');
-            if (dateInp && !dateInp.value) {
-                const now = new Date();
-                const yyyy = now.getFullYear();
-                const mm = String(now.getMonth() + 1).padStart(2, '0');
-                const dd = String(now.getDate()).padStart(2, '0');
-                dateInp.value = `${yyyy}-${mm}-${dd}`;
-            }
-
             const bSel = document.getElementById('absenCameraBranchSelect');
             const barSel = document.getElementById('absenCameraBaristaSelect');
             if (!bSel || !barSel) return;
 
-            if (sessionRole === 'barista') {
-                const rec = getLoggedInBaristaRecord();
-                if (rec) {
-                    bSel.innerHTML = `<option value="${rec.branch.id}">${escapeHTML(rec.branch.abbr)} — ${escapeHTML(rec.branch.name)}</option>`;
-                    bSel.value = rec.branch.id;
-                    bSel.disabled = true;
+            const rec = getLoggedInBaristaRecord();
+            if (rec) {
+                bSel.innerHTML = `<option value="${rec.branch.id}">${escapeHTML(rec.branch.abbr)} — ${escapeHTML(rec.branch.name)}</option>`;
+                bSel.value = rec.branch.id;
+                bSel.disabled = true;
 
-                    barSel.innerHTML = `<option value="${rec.barista.id}">${escapeHTML(rec.barista.name)} (${escapeHTML(rec.barista.role)})</option>`;
-                    barSel.value = rec.barista.id;
-                    barSel.disabled = true;
-                }
-            } else {
-                bSel.disabled = false;
-                barSel.disabled = false;
-                const prevB = bSel.value || (state.selectedBranchId && state.selectedBranchId !== 'ALL' ? state.selectedBranchId : '');
-                bSel.innerHTML = `<option value="">-- Pilih Cabang --</option>` +
-                    state.branches.map((b, i) => `<option value="${b.id}">${escapeHTML(b.abbr || generateBranchAbbreviation(b.name, i))} — ${escapeHTML(b.name)}</option>`).join('');
-                if (prevB && state.branches.some(b => b.id === prevB)) {
-                    bSel.value = prevB;
-                }
-                populateAbsenCameraBaristas();
+                barSel.innerHTML = `<option value="${rec.barista.id}">${escapeHTML(rec.barista.name)} (${escapeHTML(rec.barista.role)})</option>`;
+                barSel.value = rec.barista.id;
+                barSel.disabled = true;
             }
 
             updateAbsenGpsUI();
             renderAbsenClockLog();
         }
 
-        window.populateAbsenCameraBaristas = function() {
-            const bSel = document.getElementById('absenCameraBranchSelect');
-            const barSel = document.getElementById('absenCameraBaristaSelect');
-            if (!bSel || !barSel) return;
-            const prevBar = barSel.value;
-            const branch = state.branches.find(b => b.id === bSel.value);
-            if (!branch) {
-                barSel.innerHTML = `<option value="">-- Pilih Nama Barista --</option>`;
-                updateAbsenGpsUI();
-                renderAbsenClockLog();
-                return;
-            }
-            const activeBars = branch.baristas.filter(b => b.active !== false);
-            barSel.innerHTML = `<option value="">-- Pilih Nama Barista --</option>` +
-                activeBars.map(bar => `<option value="${bar.id}">${escapeHTML(bar.name)} (${escapeHTML(bar.role)})</option>`).join('');
-            if (prevBar && activeBars.some(b => b.id === prevBar)) {
-                barSel.value = prevBar;
-            }
-            updateAbsenGpsUI();
+        window.syncBaristaAbsenDate = function(val) {
+            const mainDate = document.getElementById('absenLogDateInput');
+            if (mainDate) mainDate.value = val;
             renderAbsenClockLog();
+        };
+
+        function populateAdminAbsenHistoryFilters() {
+            const bFilter = document.getElementById('absenHistBranchFilter');
+            if (!bFilter) return;
+            const prevB = bFilter.value || (state.selectedBranchId && state.selectedBranchId !== '' ? state.selectedBranchId : 'ALL');
+            bFilter.innerHTML = `<option value="ALL">Semua Cabang</option>` +
+                state.branches.map((b, i) => `<option value="${b.id}">${escapeHTML(b.abbr || generateBranchAbbreviation(b.name, i))} — ${escapeHTML(b.name)}</option>`).join('');
+            bFilter.value = (prevB === 'ALL' || state.branches.some(b => b.id === prevB)) ? prevB : 'ALL';
+            populateAdminAbsenHistoryBaristas();
+        }
+
+        function populateAdminAbsenHistoryBaristas() {
+            const bFilter = document.getElementById('absenHistBranchFilter');
+            const barFilter = document.getElementById('absenHistBaristaFilter');
+            if (!bFilter || !barFilter) return;
+            const prevBar = barFilter.value || 'ALL';
+            const branchVal = bFilter.value;
+
+            const branchesToScan = branchVal === 'ALL'
+                ? state.branches
+                : state.branches.filter(b => b.id === branchVal);
+
+            const items = [];
+            branchesToScan.forEach(br => {
+                (br.baristas || []).forEach(bar => {
+                    items.push({ branch: br, barista: bar });
+                });
+            });
+
+            barFilter.innerHTML = `<option value="ALL">Semua Barista</option>` +
+                items.map(({ branch, barista }) => {
+                    const label = branchVal === 'ALL' ? `${barista.name} (${branch.abbr})` : barista.name;
+                    return `<option value="${barista.id}">${escapeHTML(label)}</option>`;
+                }).join('');
+
+            barFilter.value = (prevBar === 'ALL' || items.some(x => x.barista.id === prevBar)) ? prevBar : 'ALL';
+        }
+
+        window.onAbsenHistBranchChange = function() {
+            populateAdminAbsenHistoryBaristas();
+            renderAbsenClockLog();
+        };
+
+        window.resetAbsenHistoryFilters = function() {
+            const bFilter = document.getElementById('absenHistBranchFilter');
+            const barFilter = document.getElementById('absenHistBaristaFilter');
+            const typeFilter = document.getElementById('absenHistTypeFilter');
+            const dateInp = document.getElementById('absenLogDateInput');
+            if (bFilter) bFilter.value = 'ALL';
+            populateAdminAbsenHistoryBaristas();
+            if (barFilter) barFilter.value = 'ALL';
+            if (typeFilter) typeFilter.value = 'ALL';
+            if (dateInp) dateInp.value = '';
+            renderAbsenClockLog();
+            showToast('Filter riwayat absensi direset.');
         };
 
         window.startAbsenCamera = async function() {
@@ -2919,11 +2700,7 @@
             canvas.height = targetH;
             const ctx = canvas.getContext('2d');
 
-            ctx.save();
-            ctx.translate(targetW, 0);
-            ctx.scale(-1, 1);
             ctx.drawImage(video, 0, 0, targetW, targetH);
-            ctx.restore();
 
             const now = new Date();
             const gpsStamp = currentUserCoords ? ` • GPS ${currentUserCoords.lat.toFixed(5)},${currentUserCoords.lng.toFixed(5)}` : '';
@@ -3104,22 +2881,34 @@
             const dateInp = document.getElementById('absenLogDateInput');
             if (!listEl) return;
 
-            const selectedDate = dateInp?.value || new Date().toISOString().slice(0, 10);
             const isAdmin = sessionRole === 'admin';
-            const selectedBranch = document.getElementById('absenCameraBranchSelect')?.value || '';
-            const selectedBarista = document.getElementById('absenCameraBaristaSelect')?.value || '';
+            const selectedDate = dateInp?.value || '';
 
-            const logs = (state.clockLogs || []).filter(log => {
-                if (log.date !== selectedDate) return false;
-                if (!isAdmin && loggedInBaristaId) {
-                    return log.baristaId === loggedInBaristaId;
-                }
-                if (selectedBarista) return log.baristaId === selectedBarista;
-                if (selectedBranch) return log.branchId === selectedBranch;
-                return true;
-            });
+            let logs = [];
+            if (isAdmin) {
+                const branchVal = document.getElementById('absenHistBranchFilter')?.value || 'ALL';
+                const baristaVal = document.getElementById('absenHistBaristaFilter')?.value || 'ALL';
+                const typeVal = document.getElementById('absenHistTypeFilter')?.value || 'ALL';
 
-            document.getElementById('absenLogSubtitle').textContent = `Tanggal ${selectedDate} • ${logs.length} catatan absen foto`;
+                logs = (state.clockLogs || []).filter(log => {
+                    if (branchVal !== 'ALL' && log.branchId !== branchVal) return false;
+                    if (baristaVal !== 'ALL' && log.baristaId !== baristaVal) return false;
+                    if (typeVal !== 'ALL' && log.type !== typeVal) return false;
+                    if (selectedDate && log.date !== selectedDate) return false;
+                    return true;
+                });
+
+                const periodText = selectedDate ? `Tanggal ${selectedDate}` : 'Semua Tanggal';
+                document.getElementById('absenLogSubtitle').textContent = `${periodText} • ${logs.length} catatan absen foto barista`;
+            } else {
+                const targetDate = selectedDate || new Date().toISOString().slice(0, 10);
+                logs = (state.clockLogs || []).filter(log => {
+                    if (log.date !== targetDate) return false;
+                    if (loggedInBaristaId) return log.baristaId === loggedInBaristaId;
+                    return false;
+                });
+                document.getElementById('absenLogSubtitle').textContent = `Tanggal ${targetDate} • ${logs.length} catatan absen foto`;
+            }
 
             if (logs.length === 0) {
                 listEl.innerHTML = `
@@ -3127,8 +2916,8 @@
                         <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
                             <i data-lucide="camera-off" class="w-5 h-5"></i>
                         </div>
-                        <p class="text-xs font-bold text-slate-700">Belum Ada Absen Foto</p>
-                        <p class="text-[11px] text-slate-400">Belum ada catatan absen masuk atau pulang pada tanggal ${escapeHTML(selectedDate)}.</p>
+                        <p class="text-xs font-bold text-slate-700">Belum Ada Riwayat Absen Foto</p>
+                        <p class="text-[11px] text-slate-400">Tidak ditemukan catatan absen masuk atau pulang sesuai filter yang dipilih.</p>
                     </div>
                 `;
                 if (window.lucide) lucide.createIcons();
@@ -3140,6 +2929,9 @@
                 const badgeCls = isMasuk
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                     : 'bg-navblue-50 text-navblue-800 border-navblue-200';
+                const distInfo = log.distanceMeters !== null && log.distanceMeters !== undefined
+                    ? ` &bull; Jarak ${log.distanceMeters}m`
+                    : '';
                 return `
                     <div class="p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/50 flex items-center gap-3.5">
                         <img src="${log.photo}" alt="Foto ${escapeHTML(log.type)}" class="w-20 h-16 rounded-xl object-cover border border-slate-200 shrink-0 bg-slate-900">
@@ -3147,9 +2939,9 @@
                             <div class="flex items-center gap-2 flex-wrap">
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${badgeCls}">${escapeHTML(log.type)}</span>
                                 <span class="text-xs font-bold text-slate-900 truncate">${escapeHTML(log.baristaName)}</span>
-                                <span class="text-[10px] font-semibold text-slate-500">(${escapeHTML(log.branchName)})</span>
+                                <span class="px-2 py-0.5 rounded-md bg-slate-200/70 text-[10px] font-bold text-slate-700">${escapeHTML(log.branchName)}</span>
                             </div>
-                            <p class="text-xs font-mono font-bold text-slate-800 mt-1">Pukul ${escapeHTML(log.time)} <span class="font-sans font-medium text-[11px] text-slate-500">&bull; Shift ${escapeHTML(log.shiftType || 'S')}${log.distanceMeters !== null && log.distanceMeters !== undefined ? ` &bull; Jarak ${log.distanceMeters}m` : ' &bull; Admin/HR'}</span></p>
+                            <p class="text-xs font-mono font-bold text-slate-800 mt-1">${escapeHTML(log.date)} &bull; Pukul ${escapeHTML(log.time)} <span class="font-sans font-medium text-[11px] text-slate-500">&bull; Shift ${escapeHTML(log.shiftType || 'S')}${distInfo}</span></p>
                             ${log.note ? `<p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHTML(log.note)}</p>` : ''}
                         </div>
                         ${isAdmin ? `
@@ -4413,6 +4205,7 @@
         }
 
         function bootApp() {
+            reconcileClockLogsToAttendance(false);
             loadSession();
             applySessionView();
             initMqttCloudSync(0);
