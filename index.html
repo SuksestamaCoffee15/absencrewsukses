@@ -12,6 +12,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- MQTT.js Real-Time Cloud Sync -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -1023,9 +1025,12 @@
         const STORAGE_KEY = 'brewshift_suksestama_v2';
         const SESSION_KEY = 'brewshift_session_v2';
         const WORKSPACE_KEY = 'brewshift_cloud_workspace_v1';
-        const DEFAULT_WORKSPACE_ID = 'suksestama-coffee-main-v1';
-        const CLOUD_RTDB_BASE = 'https://suksestama-coffee-sync-default-rtdb.asia-southeast1.firebasedatabase.app/workspaces';
-        const CLOUD_JSONBLOB_API = 'https://jsonblob.com/api/jsonBlob';
+        const DEFAULT_WORKSPACE_ID = 'suksestama-coffee-main-v2';
+
+        const MQTT_BROKERS = [
+            'wss://broker.emqx.io:8084/mqtt',
+            'wss://broker.hivemq.com:8884/mqtt'
+        ];
 
         const MONTH_NAMES = [
             'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -1061,11 +1066,12 @@
         let absenGpsWatchId = null;
         let currentUserCoords = null;
 
+        let mqttClient = null;
+        let activeBrokerIndex = 0;
+        let isCloudConnected = false;
         let cloudPushTimer = null;
-        let cloudPollTimer = null;
-        let isCloudPushing = false;
-        let lastSyncedUpdatedAt = 0;
-        let activeCloudBlobUrl = '';
+        let lastAppliedRemoteTs = 0;
+        let lastPublishedHash = '';
 
         function generateBranchAbbreviation(name, idx) {
             const clean = String(name || '').trim();
@@ -1187,8 +1193,12 @@
         }
 
         // =========================================================
-        // CLOUD REAL-TIME SYNC (CROSS-DEVICE HP <-> LAPTOP)
+        // CLOUD REAL-TIME SYNC (MQTT OVER WEBSOCKET RETAINED SYNC)
         // =========================================================
+        function getWorkspaceTopic() {
+            return `suksestama/coffee/hris/v2/${cloudWorkspaceId}/state`;
+        }
+
         function updateSyncStatusUI(status, text) {
             const loginDot = document.getElementById('loginSyncDot');
             const loginTxt = document.getElementById('loginSyncStatus');
@@ -1206,20 +1216,16 @@
             if (sideDot) sideDot.className = `w-2 h-2 rounded-full ${dotColor} shrink-0`;
             if (sideTxt) sideTxt.textContent = text;
             if (modalBadge) {
-                modalBadge.textContent = status === 'online' ? 'Terhubung' : (status === 'syncing' ? 'Menyinkronkan...' : 'Offline');
+                modalBadge.textContent = status === 'online' ? 'Terhubung' : (status === 'syncing' ? 'Menyinkronkan...' : 'Mode Lokal');
                 modalBadge.className = status === 'online'
                     ? 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold'
                     : 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold';
             }
         }
 
-        function getRtdbEndpoint() {
-            return `${CLOUD_RTDB_BASE}/${encodeURIComponent(cloudWorkspaceId)}.json`;
-        }
-
-        function buildCloudPayload() {
-            const trimmedLogs = Array.isArray(state.clockLogs) ? state.clockLogs.slice(0, 40) : [];
-            return {
+        function buildCloudPayloadString() {
+            const trimmedLogs = Array.isArray(state.clockLogs) ? state.clockLogs.slice(0, 25) : [];
+            return JSON.stringify({
                 adminPin: state.adminPin,
                 updatedAt: state.updatedAt || Date.now(),
                 branches: state.branches,
@@ -1227,149 +1233,141 @@
                 clockLogs: trimmedLogs,
                 payrollRates: state.payrollRates,
                 payrollAdjustments: state.payrollAdjustments
+            });
+        }
+
+        function applyIncomingRemoteState(remoteObj, notify = false) {
+            if (!remoteObj || typeof remoteObj !== 'object') return false;
+            const remoteTs = Number(remoteObj.updatedAt || 0);
+            if (remoteTs <= (state.updatedAt || 0) || remoteTs === lastAppliedRemoteTs) {
+                return false;
+            }
+            lastAppliedRemoteTs = remoteTs;
+            const preservedUi = {
+                selectedBranchId: state.selectedBranchId,
+                selectedMonth: state.selectedMonth,
+                selectedYear: state.selectedYear,
+                selectedRoleFilter: state.selectedRoleFilter,
+                selectedBaristaFilter: state.selectedBaristaFilter,
+                activeSlice: state.activeSlice
             };
-        }
+            const merged = normalizeStateShape({ ...remoteObj, ...preservedUi });
+            merged.updatedAt = remoteTs;
+            state = merged;
 
-        function getCachedBlobUrl() {
-            if (activeCloudBlobUrl) return activeCloudBlobUrl;
             try {
-                const cached = localStorage.getItem(`brewshift_blob_url_${cloudWorkspaceId}`);
-                if (cached) {
-                    activeCloudBlobUrl = cached;
-                    return cached;
-                }
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             } catch (e) {}
-            return '';
+
+            if (!sessionRole) {
+                populateLoginBranches();
+            } else {
+                renderBranchTabs();
+                populateKasbonFormBranches();
+                renderAll();
+            }
+            if (notify) showToast('Data terbaru diterima dari Cloud Real-Time.');
+            return true;
         }
 
-        function setCachedBlobUrl(url) {
-            if (!url) return;
-            activeCloudBlobUrl = url;
-            try {
-                localStorage.setItem(`brewshift_blob_url_${cloudWorkspaceId}`, url);
-            } catch (e) {}
-        }
+        function initMqttCloudSync(brokerIdx = 0) {
+            if (!navigator.onLine) {
+                isCloudConnected = false;
+                updateSyncStatusUI('offline', 'Offline (Mode Lokal)');
+                return;
+            }
 
-        async function writeCloudData(payload) {
-            let success = false;
-            const jsonStr = JSON.stringify(payload);
+            if (typeof window.mqtt === 'undefined' || typeof window.mqtt.connect !== 'function') {
+                isCloudConnected = false;
+                updateSyncStatusUI('offline', 'Mode Lokal (Library Tidak Termuat)');
+                return;
+            }
 
-            // 1. Primary: Firebase Realtime Database REST (auto-creates workspace path on PUT)
+            if (mqttClient) {
+                try { mqttClient.end(true); } catch (e) {}
+                mqttClient = null;
+            }
+
+            activeBrokerIndex = brokerIdx % MQTT_BROKERS.length;
+            const brokerUrl = MQTT_BROKERS[activeBrokerIndex];
+            const clientId = 'suksestama_' + Math.random().toString(16).slice(2, 10);
+
+            updateSyncStatusUI('syncing', 'Menghubungkan Cloud Real-Time...');
+
             try {
-                const rtRes = await fetch(getRtdbEndpoint(), {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: jsonStr
+                mqttClient = window.mqtt.connect(brokerUrl, {
+                    clientId,
+                    clean: true,
+                    connectTimeout: 8000,
+                    reconnectPeriod: 4000,
+                    keepalive: 30
                 });
-                if (rtRes.ok) {
-                    success = true;
-                }
-            } catch (e) {}
 
-            // 2. Secondary Fallback: JSONBlob auto-provisioned endpoint
-            try {
-                let blobUrl = getCachedBlobUrl();
-                if (blobUrl) {
-                    const putRes = await fetch(blobUrl, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                        body: jsonStr
-                    });
-                    if (putRes.ok) success = true;
-                    else blobUrl = '';
-                }
-                if (!blobUrl) {
-                    const postRes = await fetch(CLOUD_JSONBLOB_API, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                        body: jsonStr
-                    });
-                    if (postRes.ok) {
-                        const loc = postRes.headers.get('Location') || postRes.headers.get('location');
-                        if (loc) {
-                            const fullUrl = loc.startsWith('http') ? loc : `https://jsonblob.com${loc}`;
-                            setCachedBlobUrl(fullUrl);
-                            // Also store blob pointer inside RTDB if available
-                            try {
-                                await fetch(`${CLOUD_RTDB_BASE}/_pointers/${encodeURIComponent(cloudWorkspaceId)}.json`, {
-                                    method: 'PUT',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({ blobUrl: fullUrl })
-                                });
-                            } catch (e) {}
-                            success = true;
+                mqttClient.on('connect', () => {
+                    isCloudConnected = true;
+                    updateSyncStatusUI('online', 'Cloud Real-Time Aktif');
+                    const topic = getWorkspaceTopic();
+                    mqttClient.subscribe(topic, { qos: 1 }, () => {
+                        if ((state.updatedAt || 0) > 0) {
+                            setTimeout(() => pushStateToCloud(), 400);
                         }
-                    }
-                }
-            } catch (e) {}
-
-            return success;
-        }
-
-        async function readCloudData() {
-            let bestRemote = null;
-            let reachable = false;
-
-            // 1. Check Primary Firebase RTDB
-            try {
-                const rtRes = await fetch(`${getRtdbEndpoint()}?t=${Date.now()}`, { cache: 'no-store' });
-                if (rtRes.ok) {
-                    reachable = true;
-                    const data = await rtRes.json();
-                    if (data && typeof data === 'object') {
-                        bestRemote = data;
-                    }
-                }
-            } catch (e) {}
-
-            // 2. Check Secondary JSONBlob pointer if needed
-            try {
-                let blobUrl = getCachedBlobUrl();
-                if (!blobUrl) {
-                    const ptrRes = await fetch(`${CLOUD_RTDB_BASE}/_pointers/${encodeURIComponent(cloudWorkspaceId)}.json?t=${Date.now()}`, { cache: 'no-store' });
-                    if (ptrRes.ok) {
-                        const ptr = await ptrRes.json();
-                        if (ptr && ptr.blobUrl) {
-                            blobUrl = ptr.blobUrl;
-                            setCachedBlobUrl(blobUrl);
-                        }
-                    }
-                }
-                if (blobUrl) {
-                    const bRes = await fetch(`${blobUrl}?t=${Date.now()}`, {
-                        headers: { 'Accept': 'application/json' },
-                        cache: 'no-store'
                     });
-                    if (bRes.ok) {
-                        reachable = true;
-                        const bData = await bRes.json();
-                        if (bData && typeof bData === 'object') {
-                            if (!bestRemote || Number(bData.updatedAt || 0) > Number(bestRemote.updatedAt || 0)) {
-                                bestRemote = bData;
-                            }
-                        }
+                });
+
+                mqttClient.on('message', (topic, message) => {
+                    if (topic !== getWorkspaceTopic()) return;
+                    try {
+                        const rawStr = message.toString();
+                        if (!rawStr) return;
+                        const parsed = JSON.parse(rawStr);
+                        applyIncomingRemoteState(parsed, false);
+                    } catch (e) {}
+                });
+
+                mqttClient.on('reconnect', () => {
+                    updateSyncStatusUI('syncing', 'Menyambungkan Ulang Cloud...');
+                });
+
+                mqttClient.on('offline', () => {
+                    isCloudConnected = false;
+                    updateSyncStatusUI('offline', 'Offline (Mode Lokal)');
+                });
+
+                mqttClient.on('error', () => {
+                    if (!isCloudConnected && activeBrokerIndex + 1 < MQTT_BROKERS.length) {
+                        initMqttCloudSync(activeBrokerIndex + 1);
                     }
-                }
-            } catch (e) {}
-
-            return { reachable, data: bestRemote };
-        }
-
-        async function pushStateToCloud() {
-            if (isCloudPushing) return;
-            isCloudPushing = true;
-            updateSyncStatusUI('syncing', 'Menyimpan ke Cloud...');
-            try {
-                const payload = buildCloudPayload();
-                const ok = await writeCloudData(payload);
-                if (!ok) throw new Error('Cloud endpoints unreachable');
-                lastSyncedUpdatedAt = payload.updatedAt;
-                updateSyncStatusUI('online', 'Cloud Real-Time Aktif');
+                });
             } catch (err) {
-                console.warn('Cloud push tertunda:', err);
-                updateSyncStatusUI('offline', 'Offline (Tersimpan Lokal)');
-            } finally {
-                isCloudPushing = false;
+                console.warn('MQTT init error:', err);
+                isCloudConnected = false;
+                updateSyncStatusUI('offline', 'Offline (Mode Lokal)');
+            }
+        }
+
+        function subscribeMqttWorkspace() {
+            if (!mqttClient || !isCloudConnected) {
+                initMqttCloudSync(0);
+                return;
+            }
+            const topic = getWorkspaceTopic();
+            mqttClient.subscribe(topic, { qos: 1 });
+        }
+
+        function pushStateToCloud() {
+            if (!mqttClient || !isCloudConnected) return;
+            try {
+                const payloadStr = buildCloudPayloadString();
+                if (payloadStr === lastPublishedHash) return;
+                lastPublishedHash = payloadStr;
+                updateSyncStatusUI('syncing', 'Menyimpan ke Cloud...');
+                mqttClient.publish(getWorkspaceTopic(), payloadStr, { qos: 1, retain: true }, (err) => {
+                    if (!err && isCloudConnected) {
+                        updateSyncStatusUI('online', 'Cloud Real-Time Aktif');
+                    }
+                });
+            } catch (err) {
+                console.warn('Cloud push error:', err);
             }
         }
 
@@ -1377,83 +1375,36 @@
             clearTimeout(cloudPushTimer);
             cloudPushTimer = setTimeout(() => {
                 pushStateToCloud();
-            }, 300);
+            }, 250);
         }
 
-        window.forceCloudPull = async function(manualNotify = false) {
-            if (isCloudPushing) return;
-            try {
-                const { reachable, data: remote } = await readCloudData();
-                if (!reachable && !navigator.onLine) {
-                    updateSyncStatusUI('offline', 'Offline (Mode Lokal)');
-                    if (manualNotify) showToast('Perangkat sedang offline. Periksa koneksi internet.');
-                    return;
-                }
-
-                if (!remote) {
-                    // Workspace is empty in cloud; initialize it immediately so status becomes Ready/Active
-                    if (state.updatedAt === 0) state.updatedAt = Date.now();
-                    const ok = await writeCloudData(buildCloudPayload());
-                    if (ok || reachable) {
-                        updateSyncStatusUI('online', 'Cloud Real-Time Aktif');
-                        if (manualNotify) showToast('Cloud Real-Time siap & terhubung.');
-                    } else {
-                        updateSyncStatusUI('offline', 'Offline (Mode Lokal)');
-                    }
-                    return;
-                }
-
-                const remoteTs = Number(remote.updatedAt || 0);
-                updateSyncStatusUI('online', 'Cloud Real-Time Aktif');
-
-                if (remoteTs > (state.updatedAt || 0)) {
-                    const preservedUi = {
-                        selectedBranchId: state.selectedBranchId,
-                        selectedMonth: state.selectedMonth,
-                        selectedYear: state.selectedYear,
-                        selectedRoleFilter: state.selectedRoleFilter,
-                        selectedBaristaFilter: state.selectedBaristaFilter,
-                        activeSlice: state.activeSlice
-                    };
-                    const merged = normalizeStateShape({ ...remote, ...preservedUi });
-                    merged.updatedAt = remoteTs;
-                    state = merged;
-                    lastSyncedUpdatedAt = remoteTs;
-
-                    try {
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-                    } catch (e) {}
-
-                    if (!sessionRole) {
-                        populateLoginBranches();
-                    } else {
-                        renderBranchTabs();
-                        populateKasbonFormBranches();
-                        renderAll();
-                    }
-                    if (manualNotify) showToast('Data terbaru berhasil disinkronkan dari Cloud.');
-                } else if (remoteTs < (state.updatedAt || 0) && state.updatedAt > 0) {
-                    await pushStateToCloud();
-                    if (manualNotify) showToast('Perubahan lokal berhasil dikirim ke Cloud.');
-                } else if (manualNotify) {
-                    showToast('Data sudah paling baru.');
-                }
-            } catch (err) {
-                console.warn('Cloud pull gagal:', err);
-                updateSyncStatusUI('offline', 'Offline (Mode Lokal)');
-                if (manualNotify) showToast('Gagal terhubung ke Cloud. Periksa koneksi internet.');
+        window.forceCloudPull = function(manualNotify = false) {
+            if (!navigator.onLine) {
+                isCloudConnected = false;
+                updateSyncStatusUI('offline', 'Offline (Periksa Internet)');
+                if (manualNotify) showToast('Perangkat offline. Periksa koneksi internet.');
+                return;
             }
-        };
 
-        function startCloudRealtimeLoop() {
-            forceCloudPull(false);
-            clearInterval(cloudPollTimer);
-            cloudPollTimer = setInterval(() => {
-                if (document.visibilityState === 'visible') {
-                    forceCloudPull(false);
-                }
-            }, 3500);
-        }
+            if (!mqttClient || !isCloudConnected) {
+                initMqttCloudSync(0);
+                if (manualNotify) showToast('Menghubungkan ke server Cloud Real-Time...');
+                return;
+            }
+
+            const topic = getWorkspaceTopic();
+            mqttClient.unsubscribe(topic, () => {
+                mqttClient.subscribe(topic, { qos: 1 }, () => {
+                    if ((state.updatedAt || 0) > 0) {
+                        lastPublishedHash = '';
+                        pushStateToCloud();
+                    }
+                    if (manualNotify) {
+                        showToast('Cloud Real-Time aktif & data tersinkronisasi.');
+                    }
+                });
+            });
+        };
 
         window.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
@@ -1462,7 +1413,12 @@
         });
 
         window.addEventListener('online', () => {
-            forceCloudPull(false);
+            initMqttCloudSync(0);
+        });
+
+        window.addEventListener('offline', () => {
+            isCloudConnected = false;
+            updateSyncStatusUI('offline', 'Offline (Mode Lokal)');
         });
 
         window.addEventListener('storage', (ev) => {
@@ -4292,10 +4248,15 @@
                 showToast('Masukkan kode ruang sinkronisasi yang valid.');
                 return;
             }
+            if (mqttClient && isCloudConnected) {
+                try { mqttClient.unsubscribe(getWorkspaceTopic()); } catch (e) {}
+            }
             cloudWorkspaceId = clean;
-            activeCloudBlobUrl = '';
+            lastAppliedRemoteTs = 0;
+            lastPublishedHash = '';
             try { localStorage.setItem(WORKSPACE_KEY, clean); } catch (e) {}
             state.updatedAt = 0;
+            subscribeMqttWorkspace();
             forceCloudPull(true);
             showToast(`Terhubung ke ruang sinkronisasi: ${clean}`);
         };
@@ -4359,7 +4320,7 @@
         function bootApp() {
             loadSession();
             applySessionView();
-            startCloudRealtimeLoop();
+            initMqttCloudSync(0);
             if (window.lucide) lucide.createIcons();
         }
 
