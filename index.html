@@ -2970,13 +2970,26 @@
                 photo: absenCapturedDataUrl
             });
 
+            // Sync camera clock-in / clock-out directly into monthly attendance matrix & payroll calculations
+            const mKey = getMonthKey(yyyy, now.getMonth());
+            const dayNum = now.getDate();
+            const cur = getCellRecord(branch.id, mKey, barista.id, dayNum);
+            const resolvedStatus = cur.status || shiftType;
+
             if (type === 'MASUK') {
-                const mKey = getMonthKey(yyyy, now.getMonth());
-                const dayNum = now.getDate();
-                const cur = getCellRecord(branch.id, mKey, barista.id, dayNum);
-                if (!cur.status) {
-                    setCellRecord(branch.id, mKey, barista.id, dayNum, shiftType, cur.pulling, note || `Masuk ${timeStr}`);
-                }
+                const entryNote = [`Masuk ${timeStr}`, note].filter(Boolean).join(' • ');
+                setCellRecord(branch.id, mKey, barista.id, dayNum, resolvedStatus, cur.pulling, entryNote);
+            } else if (type === 'PULANG') {
+                const baseNote = cur.note ? `${cur.note} | Pulang ${timeStr}` : `Pulang ${timeStr}`;
+                const exitNote = note && (!cur.note || !cur.note.includes(note)) ? `${baseNote} (${note})` : baseNote;
+                setCellRecord(branch.id, mKey, barista.id, dayNum, resolvedStatus, cur.pulling, exitNote);
+            }
+
+            // Ensure active period slicer reflects the recorded month/year so Dashboard, Matrix & Gaji immediately show it
+            if (state.selectedMonth === '' || state.selectedYear === '') {
+                state.selectedMonth = String(now.getMonth());
+                state.selectedYear = String(yyyy);
+                initHeaderSelectors();
             }
 
             absenCapturedDataUrl = '';
@@ -2997,7 +3010,41 @@
 
             saveState();
             renderAbsenClockLog();
-            showToast(`Absen ${type} (${barista.name}) tercatat pukul ${timeStr}.`);
+            showToast(`Absen ${type} (${barista.name}) pukul ${timeStr} tercatat & masuk ke hitungan kehadiran (${resolvedStatus}).`);
+        };
+
+        window.deleteClockLog = function(logId) {
+            if (sessionRole !== 'admin') return;
+            const targetLog = (state.clockLogs || []).find(l => l.id === logId);
+            state.clockLogs = (state.clockLogs || []).filter(l => l.id !== logId);
+
+            // Also update or clear linked attendance cell if no other photo logs remain for that barista on that date
+            if (targetLog && targetLog.date && targetLog.branchId && targetLog.baristaId) {
+                const remainingLogs = state.clockLogs.filter(
+                    l => l.date === targetLog.date && l.branchId === targetLog.branchId && l.baristaId === targetLog.baristaId
+                );
+                const [yStr, mStr, dStr] = targetLog.date.split('-');
+                const mKey = getMonthKey(Number(yStr), Number(mStr) - 1);
+                const dayNum = Number(dStr);
+                if (mKey && dayNum) {
+                    const cur = getCellRecord(targetLog.branchId, mKey, targetLog.baristaId, dayNum);
+                    if (remainingLogs.length === 0) {
+                        setCellRecord(targetLog.branchId, mKey, targetLog.baristaId, dayNum, '', cur.pulling, '');
+                    } else {
+                        const masukLog = remainingLogs.find(l => l.type === 'MASUK');
+                        const pulangLog = remainingLogs.find(l => l.type === 'PULANG');
+                        const rebuiltNote = [
+                            masukLog ? `Masuk ${masukLog.time}` : '',
+                            pulangLog ? `Pulang ${pulangLog.time}` : ''
+                        ].filter(Boolean).join(' | ');
+                        setCellRecord(targetLog.branchId, mKey, targetLog.baristaId, dayNum, cur.status, cur.pulling, rebuiltNote);
+                    }
+                }
+            }
+
+            saveState();
+            renderAll();
+            showToast('Catatan absen foto & sinkronisasi kehadiran diperbarui.');
         };
 
         window.deleteClockLog = function(logId) {
