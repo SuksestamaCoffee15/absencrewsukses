@@ -2245,13 +2245,42 @@
 
         function getCellRecord(branchId, monthKey, baristaId, day) {
             const raw = state.attendance?.[branchId]?.[monthKey]?.[baristaId]?.[String(day)];
-            if (!raw || typeof raw !== 'object') {
-                return { status: '', pulling: 0, note: '' };
+            const hasExplicitRecord = raw && typeof raw === 'object' && (raw.status || Number(raw.pulling) > 0 || raw.note);
+            if (hasExplicitRecord) {
+                return {
+                    status: raw.status || '',
+                    pulling: Number(raw.pulling) || 0,
+                    note: raw.note || ''
+                };
             }
+
+            // Fallback otomatis: baca catatan absen kamera (clockLogs) pada tanggal tersebut jika sel manual masih kosong
+            if (monthKey && Array.isArray(state.clockLogs) && state.clockLogs.length > 0) {
+                const dateStr = `${monthKey}-${String(day).padStart(2, '0')}`;
+                const dayLogs = state.clockLogs.filter(
+                    l => l.branchId === branchId && l.baristaId === baristaId && l.date === dateStr
+                );
+                if (dayLogs.length > 0) {
+                    const masukLog = dayLogs.find(l => l.type === 'MASUK');
+                    const pulangLog = dayLogs.find(l => l.type === 'PULANG');
+                    const primaryLog = masukLog || pulangLog || dayLogs[0];
+                    const autoNote = [
+                        masukLog ? `Masuk ${masukLog.time}` : '',
+                        pulangLog ? `Pulang ${pulangLog.time}` : '',
+                        primaryLog.note || ''
+                    ].filter(Boolean).join(' | ');
+                    return {
+                        status: primaryLog.shiftType || 'S',
+                        pulling: raw && typeof raw === 'object' ? (Number(raw.pulling) || 0) : 0,
+                        note: autoNote
+                    };
+                }
+            }
+
             return {
-                status: raw.status || '',
-                pulling: Number(raw.pulling) || 0,
-                note: raw.note || ''
+                status: '',
+                pulling: raw && typeof raw === 'object' ? (Number(raw.pulling) || 0) : 0,
+                note: ''
             };
         }
 
@@ -3059,31 +3088,24 @@
         };
 
         window.renderAbsenClockLog = function() {
-        function computeMonthlyStats(branchId, baristaId) {
-            const stats = { S: 0, F: 0, E: 0, SK: 0, I: 0, A: 0, O: 0, pulling: 0, totalShifts: 0 };
-            const monthKey = getMonthKey(state.selectedYear, state.selectedMonth);
-            if (!monthKey) return stats;
-            const days = getDaysInMonth(state.selectedYear, state.selectedMonth);
-            for (let d = 1; d <= days; d++) {
-                const rec = getCellRecord(branchId, monthKey, baristaId, d);
-                let effectiveStatus = rec.status;
-                if (!effectiveStatus && Array.isArray(state.clockLogs)) {
-                    const dateStr = `${monthKey}-${String(d).padStart(2, '0')}`;
-                    const matchedLog = state.clockLogs.find(
-                        l => l.branchId === branchId && l.baristaId === baristaId && l.date === dateStr
-                    );
-                    if (matchedLog) {
-                        effectiveStatus = matchedLog.shiftType || 'S';
-                    }
+            const listEl = document.getElementById('absenClockLogList');
+            const dateInp = document.getElementById('absenLogDateInput');
+            if (!listEl) return;
+
+            const selectedDate = dateInp?.value || new Date().toISOString().slice(0, 10);
+            const isAdmin = sessionRole === 'admin';
+            const selectedBranch = document.getElementById('absenCameraBranchSelect')?.value || '';
+            const selectedBarista = document.getElementById('absenCameraBaristaSelect')?.value || '';
+
+            const logs = (state.clockLogs || []).filter(log => {
+                if (log.date !== selectedDate) return false;
+                if (!isAdmin && loggedInBaristaId) {
+                    return log.baristaId === loggedInBaristaId;
                 }
-                if (effectiveStatus && Object.prototype.hasOwnProperty.call(stats, effectiveStatus)) {
-                    stats[effectiveStatus] += 1;
-                }
-                stats.pulling += Number(rec.pulling) || 0;
-            }
-            stats.totalShifts = stats.S + stats.F + stats.E;
-            return stats;
-        }
+                if (selectedBarista) return log.baristaId === selectedBarista;
+                if (selectedBranch) return log.branchId === selectedBranch;
+                return true;
+            });
 
             document.getElementById('absenLogSubtitle').textContent = `Tanggal ${selectedDate} • ${logs.length} catatan absen foto`;
 
