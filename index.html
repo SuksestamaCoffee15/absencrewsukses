@@ -2698,6 +2698,15 @@
         };
 
         function evaluateBranchGeofence(branchId) {
+            if (sessionRole === 'admin') {
+                return {
+                    valid: true,
+                    distance: currentUserCoords ? 0 : null,
+                    maxRadius: 2,
+                    isAdminBypass: true,
+                    reason: 'Mode Admin / HR: Bebas lokasi (dapat mengecek & mencatat absen dari titik mana pun).'
+                };
+            }
             const branch = state.branches.find(b => b.id === branchId);
             if (!branch) {
                 return { valid: false, reason: 'Pilih cabang terlebih dahulu.', distance: null, maxRadius: 2 };
@@ -2752,7 +2761,10 @@
             const check = evaluateBranchGeofence(branchId);
             distEl.textContent = check.reason;
 
-            if (!branchId || check.distance === null) {
+            if (check.isAdminBypass) {
+                box.className = 'p-3.5 rounded-2xl bg-sky-50/80 border border-sky-200 space-y-2';
+                distEl.className = 'text-[11px] text-sky-800 font-bold';
+            } else if (!branchId || check.distance === null) {
                 box.className = 'p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2';
                 distEl.className = 'text-[11px] text-slate-600 font-medium';
             } else if (check.valid) {
@@ -2994,7 +3006,7 @@
                 baristaRole: barista.role,
                 shiftType,
                 note,
-                distanceMeters: Number(geoCheck.distance.toFixed(2)),
+                distanceMeters: geoCheck.distance !== null && geoCheck.distance !== undefined ? Number(geoCheck.distance.toFixed(2)) : null,
                 coords: currentUserCoords ? { lat: currentUserCoords.lat, lng: currentUserCoords.lng } : null,
                 photo: absenCapturedDataUrl
             });
@@ -3137,7 +3149,7 @@
                                 <span class="text-xs font-bold text-slate-900 truncate">${escapeHTML(log.baristaName)}</span>
                                 <span class="text-[10px] font-semibold text-slate-500">(${escapeHTML(log.branchName)})</span>
                             </div>
-                            <p class="text-xs font-mono font-bold text-slate-800 mt-1">Pukul ${escapeHTML(log.time)} <span class="font-sans font-medium text-[11px] text-slate-500">&bull; Shift ${escapeHTML(log.shiftType || 'S')}${log.distanceMeters !== undefined ? ` &bull; Jarak ${log.distanceMeters}m` : ''}</span></p>
+                            <p class="text-xs font-mono font-bold text-slate-800 mt-1">Pukul ${escapeHTML(log.time)} <span class="font-sans font-medium text-[11px] text-slate-500">&bull; Shift ${escapeHTML(log.shiftType || 'S')}${log.distanceMeters !== null && log.distanceMeters !== undefined ? ` &bull; Jarak ${log.distanceMeters}m` : ' &bull; Admin/HR'}</span></p>
                             ${log.note ? `<p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHTML(log.note)}</p>` : ''}
                         </div>
                         ${isAdmin ? `
