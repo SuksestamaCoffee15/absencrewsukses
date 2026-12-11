@@ -1024,8 +1024,8 @@
         const SESSION_KEY = 'brewshift_session_v2';
         const WORKSPACE_KEY = 'brewshift_cloud_workspace_v1';
         const DEFAULT_WORKSPACE_ID = 'suksestama-coffee-main-v1';
-        const CLOUD_BLOB_REGISTRY = 'https://jsonblob.com/api/jsonBlob/0195a8c4-9d2e-7b41-8f3a-6c1e4d9a2b70';
-        const CLOUD_KV_BASE = 'https://kvdb.io/A6f4h2x9m8q3w7z5p1c9';
+        const CLOUD_RTDB_BASE = 'https://suksestama-coffee-sync-default-rtdb.asia-southeast1.firebasedatabase.app/workspaces';
+        const CLOUD_JSONBLOB_API = 'https://jsonblob.com/api/jsonBlob';
 
         const MONTH_NAMES = [
             'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -1213,15 +1213,15 @@
             }
         }
 
-        function getCloudEndpoint() {
-            return `${CLOUD_KV_BASE}/${encodeURIComponent(cloudWorkspaceId)}`;
+        function getRtdbEndpoint() {
+            return `${CLOUD_RTDB_BASE}/${encodeURIComponent(cloudWorkspaceId)}.json`;
         }
 
         function buildCloudPayload() {
             const trimmedLogs = Array.isArray(state.clockLogs) ? state.clockLogs.slice(0, 40) : [];
             return {
                 adminPin: state.adminPin,
-                updatedAt: state.updatedAt,
+                updatedAt: state.updatedAt || Date.now(),
                 branches: state.branches,
                 attendance: state.attendance,
                 clockLogs: trimmedLogs,
@@ -1230,37 +1230,45 @@
             };
         }
 
-        async function resolveCloudBlobUrl() {
+        function getCachedBlobUrl() {
             if (activeCloudBlobUrl) return activeCloudBlobUrl;
-            const cacheKey = `brewshift_blob_url_${cloudWorkspaceId}`;
             try {
-                const cached = localStorage.getItem(cacheKey);
+                const cached = localStorage.getItem(`brewshift_blob_url_${cloudWorkspaceId}`);
                 if (cached) {
                     activeCloudBlobUrl = cached;
                     return cached;
                 }
             } catch (e) {}
-
-            try {
-                const regRes = await fetch(`${CLOUD_BLOB_REGISTRY}?t=${Date.now()}`, { cache: 'no-store' });
-                if (regRes.ok) {
-                    const regData = await regRes.json();
-                    if (regData && regData[cloudWorkspaceId]) {
-                        activeCloudBlobUrl = regData[cloudWorkspaceId];
-                        try { localStorage.setItem(cacheKey, activeCloudBlobUrl); } catch (e) {}
-                        return activeCloudBlobUrl;
-                    }
-                }
-            } catch (e) {}
             return '';
+        }
+
+        function setCachedBlobUrl(url) {
+            if (!url) return;
+            activeCloudBlobUrl = url;
+            try {
+                localStorage.setItem(`brewshift_blob_url_${cloudWorkspaceId}`, url);
+            } catch (e) {}
         }
 
         async function writeCloudData(payload) {
             let success = false;
             const jsonStr = JSON.stringify(payload);
 
+            // 1. Primary: Firebase Realtime Database REST (auto-creates workspace path on PUT)
             try {
-                let blobUrl = await resolveCloudBlobUrl();
+                const rtRes = await fetch(getRtdbEndpoint(), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: jsonStr
+                });
+                if (rtRes.ok) {
+                    success = true;
+                }
+            } catch (e) {}
+
+            // 2. Secondary Fallback: JSONBlob auto-provisioned endpoint
+            try {
+                let blobUrl = getCachedBlobUrl();
                 if (blobUrl) {
                     const putRes = await fetch(blobUrl, {
                         method: 'PUT',
@@ -1268,26 +1276,25 @@
                         body: jsonStr
                     });
                     if (putRes.ok) success = true;
-                } else {
-                    const createRes = await fetch('https://jsonblob.com/api/jsonBlob', {
+                    else blobUrl = '';
+                }
+                if (!blobUrl) {
+                    const postRes = await fetch(CLOUD_JSONBLOB_API, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                         body: jsonStr
                     });
-                    if (createRes.ok) {
-                        const loc = createRes.headers.get('Location') || createRes.headers.get('location');
+                    if (postRes.ok) {
+                        const loc = postRes.headers.get('Location') || postRes.headers.get('location');
                         if (loc) {
-                            blobUrl = loc.startsWith('http') ? loc : `https://jsonblob.com${loc}`;
-                            activeCloudBlobUrl = blobUrl;
-                            try { localStorage.setItem(`brewshift_blob_url_${cloudWorkspaceId}`, blobUrl); } catch (e) {}
+                            const fullUrl = loc.startsWith('http') ? loc : `https://jsonblob.com${loc}`;
+                            setCachedBlobUrl(fullUrl);
+                            // Also store blob pointer inside RTDB if available
                             try {
-                                const rGet = await fetch(`${CLOUD_BLOB_REGISTRY}?t=${Date.now()}`, { cache: 'no-store' });
-                                const regObj = rGet.ok ? await rGet.json() : {};
-                                regObj[cloudWorkspaceId] = blobUrl;
-                                await fetch(CLOUD_BLOB_REGISTRY, {
+                                await fetch(`${CLOUD_RTDB_BASE}/_pointers/${encodeURIComponent(cloudWorkspaceId)}.json`, {
                                     method: 'PUT',
                                     headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify(regObj)
+                                    body: JSON.stringify({ blobUrl: fullUrl })
                                 });
                             } catch (e) {}
                             success = true;
@@ -1296,51 +1303,56 @@
                 }
             } catch (e) {}
 
-            try {
-                const kvRes = await fetch(getCloudEndpoint(), {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: jsonStr
-                });
-                if (kvRes.ok) success = true;
-            } catch (e) {}
-
             return success;
         }
 
         async function readCloudData() {
             let bestRemote = null;
+            let reachable = false;
 
+            // 1. Check Primary Firebase RTDB
             try {
-                const blobUrl = await resolveCloudBlobUrl();
-                if (blobUrl) {
-                    const res = await fetch(`${blobUrl}?t=${Date.now()}`, {
-                        headers: { 'Accept': 'application/json' },
-                        cache: 'no-store'
-                    });
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (data && typeof data === 'object') bestRemote = data;
+                const rtRes = await fetch(`${getRtdbEndpoint()}?t=${Date.now()}`, { cache: 'no-store' });
+                if (rtRes.ok) {
+                    reachable = true;
+                    const data = await rtRes.json();
+                    if (data && typeof data === 'object') {
+                        bestRemote = data;
                     }
                 }
             } catch (e) {}
 
+            // 2. Check Secondary JSONBlob pointer if needed
             try {
-                const res = await fetch(`${getCloudEndpoint()}?t=${Date.now()}`, { cache: 'no-store' });
-                if (res.ok) {
-                    const txt = await res.text();
-                    if (txt) {
-                        const data = JSON.parse(txt);
-                        if (data && typeof data === 'object') {
-                            if (!bestRemote || Number(data.updatedAt || 0) > Number(bestRemote.updatedAt || 0)) {
-                                bestRemote = data;
+                let blobUrl = getCachedBlobUrl();
+                if (!blobUrl) {
+                    const ptrRes = await fetch(`${CLOUD_RTDB_BASE}/_pointers/${encodeURIComponent(cloudWorkspaceId)}.json?t=${Date.now()}`, { cache: 'no-store' });
+                    if (ptrRes.ok) {
+                        const ptr = await ptrRes.json();
+                        if (ptr && ptr.blobUrl) {
+                            blobUrl = ptr.blobUrl;
+                            setCachedBlobUrl(blobUrl);
+                        }
+                    }
+                }
+                if (blobUrl) {
+                    const bRes = await fetch(`${blobUrl}?t=${Date.now()}`, {
+                        headers: { 'Accept': 'application/json' },
+                        cache: 'no-store'
+                    });
+                    if (bRes.ok) {
+                        reachable = true;
+                        const bData = await bRes.json();
+                        if (bData && typeof bData === 'object') {
+                            if (!bestRemote || Number(bData.updatedAt || 0) > Number(bestRemote.updatedAt || 0)) {
+                                bestRemote = bData;
                             }
                         }
                     }
                 }
             } catch (e) {}
 
-            return bestRemote;
+            return { reachable, data: bestRemote };
         }
 
         async function pushStateToCloud() {
@@ -1350,7 +1362,7 @@
             try {
                 const payload = buildCloudPayload();
                 const ok = await writeCloudData(payload);
-                if (!ok) throw new Error('All cloud endpoints unreachable');
+                if (!ok) throw new Error('Cloud endpoints unreachable');
                 lastSyncedUpdatedAt = payload.updatedAt;
                 updateSyncStatusUI('online', 'Cloud Real-Time Aktif');
             } catch (err) {
@@ -1371,14 +1383,23 @@
         window.forceCloudPull = async function(manualNotify = false) {
             if (isCloudPushing) return;
             try {
-                const remote = await readCloudData();
+                const { reachable, data: remote } = await readCloudData();
+                if (!reachable && !navigator.onLine) {
+                    updateSyncStatusUI('offline', 'Offline (Mode Lokal)');
+                    if (manualNotify) showToast('Perangkat sedang offline. Periksa koneksi internet.');
+                    return;
+                }
+
                 if (!remote) {
-                    if (state.updatedAt > 0) {
-                        await pushStateToCloud();
+                    // Workspace is empty in cloud; initialize it immediately so status becomes Ready/Active
+                    if (state.updatedAt === 0) state.updatedAt = Date.now();
+                    const ok = await writeCloudData(buildCloudPayload());
+                    if (ok || reachable) {
+                        updateSyncStatusUI('online', 'Cloud Real-Time Aktif');
+                        if (manualNotify) showToast('Cloud Real-Time siap & terhubung.');
                     } else {
-                        updateSyncStatusUI('online', 'Cloud Real-Time Siap');
+                        updateSyncStatusUI('offline', 'Offline (Mode Lokal)');
                     }
-                    if (manualNotify) showToast('Terhubung ke Cloud Real-Time.');
                     return;
                 }
 
@@ -1431,7 +1452,7 @@
                 if (document.visibilityState === 'visible') {
                     forceCloudPull(false);
                 }
-            }, 4000);
+            }, 3500);
         }
 
         window.addEventListener('visibilitychange', () => {
