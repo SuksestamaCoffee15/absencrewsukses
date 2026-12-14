@@ -540,13 +540,23 @@
 
                             <!-- Optional Shift / Note & Submit Masuk / Pulang -->
                             <div class="space-y-3 pt-2 border-t border-slate-100">
-                                <div class="grid grid-cols-2 gap-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div>
                                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jenis Shift</label>
                                         <select id="absenShiftTypeSelect" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800">
                                             <option value="S">S — Shift</option>
                                             <option value="F">F — Full</option>
                                             <option value="E">E — Event</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Pulling Shot</label>
+                                        <select id="absenPullingSelect" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-semibold text-orange-700">
+                                            <option value="0">0 (Tidak Pulling)</option>
+                                            <option value="0.5">0.5 Pulling</option>
+                                            <option value="1">1 Pulling</option>
+                                            <option value="1.5">1.5 Pulling</option>
+                                            <option value="2">2 Pulling</option>
                                         </select>
                                     </div>
                                     <div>
@@ -2311,6 +2321,7 @@
                     const masukLog = dayLogs.find(l => l.type === 'MASUK');
                     const pulangLog = dayLogs.find(l => l.type === 'PULANG');
                     const primaryLog = masukLog || pulangLog || dayLogs[0];
+                    const maxPulling = dayLogs.reduce((acc, item) => Math.max(acc, Number(item.pulling) || 0), 0);
                     const autoNote = [
                         masukLog ? `Masuk ${masukLog.time}` : '',
                         pulangLog ? `Pulang ${pulangLog.time}` : '',
@@ -2318,7 +2329,7 @@
                     ].filter(Boolean).join(' | ');
                     return {
                         status: primaryLog.shiftType || 'S',
-                        pulling: raw && typeof raw === 'object' ? (Number(raw.pulling) || 0) : 0,
+                        pulling: raw && typeof raw === 'object' && Number(raw.pulling) > 0 ? Number(raw.pulling) : maxPulling,
                         note: autoNote
                     };
                 }
@@ -2353,28 +2364,33 @@
                 }
                 if (!targetBarista) return;
 
+                const dayLogs = state.clockLogs.filter(l =>
+                    l.date === log.date &&
+                    l.branchId === branch.id &&
+                    (l.baristaId === targetBarista.id || String(l.baristaName || '').trim().toLowerCase() === String(targetBarista.name || '').trim().toLowerCase())
+                );
+                const maxPulling = dayLogs.reduce((acc, item) => Math.max(acc, Number(item.pulling) || 0), 0);
                 const existing = state.attendance?.[branch.id]?.[mKey]?.[targetBarista.id]?.[String(dayNum)];
-                if (!existing || !existing.status) {
-                    const dayLogs = state.clockLogs.filter(l =>
-                        l.date === log.date &&
-                        l.branchId === branch.id &&
-                        (l.baristaId === targetBarista.id || String(l.baristaName || '').trim().toLowerCase() === String(targetBarista.name || '').trim().toLowerCase())
-                    );
+                const existingPulling = existing ? (Number(existing.pulling) || 0) : 0;
+
+                if (!existing || !existing.status || (maxPulling > 0 && existingPulling < maxPulling)) {
                     const masukLog = dayLogs.find(l => l.type === 'MASUK');
                     const pulangLog = dayLogs.find(l => l.type === 'PULANG');
                     const primary = masukLog || pulangLog || log;
-                    const note = [
-                        masukLog ? `Masuk ${masukLog.time}` : '',
-                        pulangLog ? `Pulang ${pulangLog.time}` : '',
-                        primary.note || ''
-                    ].filter(Boolean).join(' | ');
+                    const note = existing && existing.note
+                        ? existing.note
+                        : [
+                            masukLog ? `Masuk ${masukLog.time}` : '',
+                            pulangLog ? `Pulang ${pulangLog.time}` : '',
+                            primary.note || ''
+                        ].filter(Boolean).join(' | ');
 
                     if (!state.attendance[branch.id]) state.attendance[branch.id] = {};
                     if (!state.attendance[branch.id][mKey]) state.attendance[branch.id][mKey] = {};
                     if (!state.attendance[branch.id][mKey][targetBarista.id]) state.attendance[branch.id][mKey][targetBarista.id] = {};
                     state.attendance[branch.id][mKey][targetBarista.id][String(dayNum)] = {
-                        status: primary.shiftType || 'S',
-                        pulling: existing ? (Number(existing.pulling) || 0) : 0,
+                        status: (existing && existing.status) ? existing.status : (primary.shiftType || 'S'),
+                        pulling: Math.max(existingPulling, maxPulling),
                         note
                     };
                     changed = true;
@@ -3148,6 +3164,7 @@
             const dateStr = `${yyyy}-${mm}-${dd}`;
             const timeStr = now.toLocaleTimeString('id-ID', { hour12: false });
             const shiftType = document.getElementById('absenShiftTypeSelect')?.value || 'S';
+            const pullingVal = parseFloat(document.getElementById('absenPullingSelect')?.value) || 0;
             const note = document.getElementById('absenClockNoteInput')?.value.trim() || '';
 
             const alreadyLogged = (state.clockLogs || []).some(log =>
@@ -3170,25 +3187,27 @@
                 baristaName: barista.name,
                 baristaRole: barista.role,
                 shiftType,
+                pulling: pullingVal,
                 note,
                 distanceMeters: geoCheck.distance !== null && geoCheck.distance !== undefined ? Number(geoCheck.distance.toFixed(2)) : null,
                 coords: currentUserCoords ? { lat: currentUserCoords.lat, lng: currentUserCoords.lng } : null,
                 photo: absenCapturedDataUrl
             });
 
-            // Sync camera clock-in / clock-out directly into monthly attendance matrix & payroll calculations
+            // Sync camera clock-in / clock-out + pulling shot directly into monthly attendance matrix & payroll calculations
             const mKey = getMonthKey(yyyy, now.getMonth());
             const dayNum = now.getDate();
             const cur = getCellRecord(branch.id, mKey, barista.id, dayNum);
             const resolvedStatus = cur.status || shiftType;
+            const resolvedPulling = Math.max(Number(cur.pulling) || 0, pullingVal);
 
             if (type === 'MASUK') {
                 const entryNote = [`Masuk ${timeStr}`, note].filter(Boolean).join(' • ');
-                setCellRecord(branch.id, mKey, barista.id, dayNum, resolvedStatus, cur.pulling, entryNote);
+                setCellRecord(branch.id, mKey, barista.id, dayNum, resolvedStatus, resolvedPulling, entryNote);
             } else if (type === 'PULANG') {
                 const baseNote = cur.note ? `${cur.note} | Pulang ${timeStr}` : `Pulang ${timeStr}`;
                 const exitNote = note && (!cur.note || !cur.note.includes(note)) ? `${baseNote} (${note})` : baseNote;
-                setCellRecord(branch.id, mKey, barista.id, dayNum, resolvedStatus, cur.pulling, exitNote);
+                setCellRecord(branch.id, mKey, barista.id, dayNum, resolvedStatus, resolvedPulling, exitNote);
             }
 
             // Ensure active period & branch slicer reflect the recorded attendance so Dashboard, Matrix & Gaji immediately show it
@@ -3211,6 +3230,8 @@
 
             absenCapturedDataUrl = '';
             document.getElementById('absenClockNoteInput').value = '';
+            const pullSel = document.getElementById('absenPullingSelect');
+            if (pullSel) pullSel.value = '0';
             const img = document.getElementById('absenCapturedPreview');
             const placeholder = document.getElementById('absenCameraPlaceholder');
             const btnStart = document.getElementById('btnStartCamera');
@@ -3227,7 +3248,8 @@
 
             saveState();
             renderAbsenClockLog();
-            showToast(`Absen ${type} (${barista.name}) pukul ${timeStr} tercatat & masuk ke hitungan kehadiran (${resolvedStatus}).`);
+            const pullMsg = resolvedPulling > 0 ? ` & Pulling (${resolvedPulling})` : '';
+            showToast(`Absen ${type} (${barista.name}) pukul ${timeStr} tercatat & masuk ke hitungan shift (${resolvedStatus})${pullMsg}.`);
         };
 
         window.deleteClockLog = function(logId) {
@@ -3246,15 +3268,16 @@
                 if (mKey && dayNum) {
                     const cur = getCellRecord(targetLog.branchId, mKey, targetLog.baristaId, dayNum);
                     if (remainingLogs.length === 0) {
-                        setCellRecord(targetLog.branchId, mKey, targetLog.baristaId, dayNum, '', cur.pulling, '');
+                        setCellRecord(targetLog.branchId, mKey, targetLog.baristaId, dayNum, '', 0, '');
                     } else {
                         const masukLog = remainingLogs.find(l => l.type === 'MASUK');
                         const pulangLog = remainingLogs.find(l => l.type === 'PULANG');
+                        const remPulling = remainingLogs.reduce((acc, item) => Math.max(acc, Number(item.pulling) || 0), 0);
                         const rebuiltNote = [
                             masukLog ? `Masuk ${masukLog.time}` : '',
                             pulangLog ? `Pulang ${pulangLog.time}` : ''
                         ].filter(Boolean).join(' | ');
-                        setCellRecord(targetLog.branchId, mKey, targetLog.baristaId, dayNum, cur.status, cur.pulling, rebuiltNote);
+                        setCellRecord(targetLog.branchId, mKey, targetLog.baristaId, dayNum, cur.status, remPulling, rebuiltNote);
                     }
                 }
             }
@@ -3317,6 +3340,9 @@
                 const badgeCls = isMasuk
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                     : 'bg-navblue-50 text-navblue-800 border-navblue-200';
+                const pullInfo = Number(log.pulling) > 0
+                    ? ` &bull; <span class="text-orange-600 font-bold">Pulling ${Number(log.pulling)}</span>`
+                    : '';
                 const distInfo = log.distanceMeters !== null && log.distanceMeters !== undefined
                     ? ` &bull; Jarak ${log.distanceMeters}m`
                     : '';
@@ -3329,7 +3355,7 @@
                                 <span class="text-xs font-bold text-slate-900 truncate">${escapeHTML(log.baristaName)}</span>
                                 <span class="px-2 py-0.5 rounded-md bg-slate-200/70 text-[10px] font-bold text-slate-700">${escapeHTML(log.branchName)}</span>
                             </div>
-                            <p class="text-xs font-mono font-bold text-slate-800 mt-1">${escapeHTML(log.date)} &bull; Pukul ${escapeHTML(log.time)} <span class="font-sans font-medium text-[11px] text-slate-500">&bull; Shift ${escapeHTML(log.shiftType || 'S')}${distInfo}</span></p>
+                            <p class="text-xs font-mono font-bold text-slate-800 mt-1">${escapeHTML(log.date)} &bull; Pukul ${escapeHTML(log.time)} <span class="font-sans font-medium text-[11px] text-slate-500">&bull; Shift ${escapeHTML(log.shiftType || 'S')}${pullInfo}${distInfo}</span></p>
                             ${log.note ? `<p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHTML(log.note)}</p>` : ''}
                         </div>
                         ${isAdmin ? `
