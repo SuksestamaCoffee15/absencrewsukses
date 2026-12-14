@@ -540,23 +540,14 @@
 
                             <!-- Optional Shift / Note & Submit Masuk / Pulang -->
                             <div class="space-y-3 pt-2 border-t border-slate-100">
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                     <div>
                                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jenis Shift</label>
                                         <select id="absenShiftTypeSelect" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800">
                                             <option value="S">S — Shift</option>
                                             <option value="F">F — Full</option>
                                             <option value="E">E — Event</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Pulling Shot</label>
-                                        <select id="absenPullingSelect" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-semibold text-orange-700">
-                                            <option value="0">0 (Tidak Pulling)</option>
-                                            <option value="0.5">0.5 Pulling</option>
-                                            <option value="1">1 Pulling</option>
-                                            <option value="1.5">1.5 Pulling</option>
-                                            <option value="2">2 Pulling</option>
+                                            <option value="PULLING">Pulling Shot (+1 Shift &amp; +1 Pulling)</option>
                                         </select>
                                     </div>
                                     <div>
@@ -3163,8 +3154,10 @@
             const dd = String(now.getDate()).padStart(2, '0');
             const dateStr = `${yyyy}-${mm}-${dd}`;
             const timeStr = now.toLocaleTimeString('id-ID', { hour12: false });
-            const shiftType = document.getElementById('absenShiftTypeSelect')?.value || 'S';
-            const pullingVal = parseFloat(document.getElementById('absenPullingSelect')?.value) || 0;
+            const rawShiftChoice = document.getElementById('absenShiftTypeSelect')?.value || 'S';
+            const isPullingChoice = rawShiftChoice === 'PULLING';
+            const shiftType = isPullingChoice ? 'S' : rawShiftChoice;
+            const pullingVal = isPullingChoice ? 1 : 0;
             const note = document.getElementById('absenClockNoteInput')?.value.trim() || '';
 
             const alreadyLogged = (state.clockLogs || []).some(log =>
@@ -3230,8 +3223,8 @@
 
             absenCapturedDataUrl = '';
             document.getElementById('absenClockNoteInput').value = '';
-            const pullSel = document.getElementById('absenPullingSelect');
-            if (pullSel) pullSel.value = '0';
+            const shiftSel = document.getElementById('absenShiftTypeSelect');
+            if (shiftSel) shiftSel.value = 'S';
             const img = document.getElementById('absenCapturedPreview');
             const placeholder = document.getElementById('absenCameraPlaceholder');
             const btnStart = document.getElementById('btnStartCamera');
