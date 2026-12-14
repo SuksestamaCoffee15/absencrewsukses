@@ -547,7 +547,7 @@
                                             <option value="S">S — Shift</option>
                                             <option value="F">F — Full</option>
                                             <option value="E">E — Event</option>
-                                            <option value="PULLING">Pulling Shot</option>
+                                            <option value="PS">PS — Pulling Shot</option>
                                         </select>
                                     </div>
                                     <div>
@@ -3155,8 +3155,9 @@
             const dateStr = `${yyyy}-${mm}-${dd}`;
             const timeStr = now.toLocaleTimeString('id-ID', { hour12: false });
             const rawShiftChoice = document.getElementById('absenShiftTypeSelect')?.value || 'S';
-            const isPullingChoice = rawShiftChoice === 'PULLING';
-            const shiftType = isPullingChoice ? 'S' : rawShiftChoice;
+            const isPullingChoice = rawShiftChoice === 'PS' || rawShiftChoice === 'PULLING';
+            const matrixShiftStatus = isPullingChoice ? 'S' : rawShiftChoice;
+            const displayShiftCode = isPullingChoice ? 'PS' : rawShiftChoice;
             const pullingVal = isPullingChoice ? 1 : 0;
             const note = document.getElementById('absenClockNoteInput')?.value.trim() || '';
 
@@ -3179,7 +3180,7 @@
                 baristaId: barista.id,
                 baristaName: barista.name,
                 baristaRole: barista.role,
-                shiftType,
+                shiftType: displayShiftCode,
                 pulling: pullingVal,
                 note,
                 distanceMeters: geoCheck.distance !== null && geoCheck.distance !== undefined ? Number(geoCheck.distance.toFixed(2)) : null,
@@ -3191,7 +3192,7 @@
             const mKey = getMonthKey(yyyy, now.getMonth());
             const dayNum = now.getDate();
             const cur = getCellRecord(branch.id, mKey, barista.id, dayNum);
-            const resolvedStatus = cur.status || shiftType;
+            const resolvedStatus = cur.status || matrixShiftStatus;
             const resolvedPulling = Math.max(Number(cur.pulling) || 0, pullingVal);
 
             if (type === 'MASUK') {
