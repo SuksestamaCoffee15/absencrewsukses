@@ -239,6 +239,19 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                         Mode Lokal Siap
                     </span>
+                    <div class="relative">
+                        <button type="button" id="notifMailBtn" onclick="toggleNotifPanel()" class="relative inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-700 shadow-2xs hover:bg-slate-50 active:scale-95 transition" title="Notifikasi Pengajuan">
+                            <i data-lucide="mail" class="w-4 h-4"></i>
+                            <span id="notifBadgeCount" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
+                        </button>
+                        <div id="notifDropdownPanel" class="hidden absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-slate-200 shadow-2xl z-50 overflow-hidden">
+                            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+                                <span class="text-xs font-extrabold text-slate-900">Kotak Notifikasi</span>
+                                <button type="button" onclick="markAllNotificationsRead()" class="text-[11px] font-bold text-sky-600 hover:underline">Tandai dibaca</button>
+                            </div>
+                            <div id="notifListContainer" class="max-h-80 overflow-y-auto divide-y divide-slate-100"></div>
+                        </div>
+                    </div>
                     <button type="button" onclick="logoutSession()" class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-extrabold text-rose-600 shadow-2xs hover:bg-rose-600 hover:text-white active:scale-95 transition" title="Keluar / Ganti Akun">
                         <i data-lucide="log-out" class="w-4 h-4"></i>
                         <span class="hidden sm:inline">Logout</span>
@@ -455,8 +468,8 @@
 
                 <!-- 6. CUTI (HEAD BARISTA) -->
                 <section id="sliceCutiSection" class="slice-section hidden space-y-4">
-                    <!-- Ringkasan Kuota -->
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <!-- Ringkasan Kuota (Khusus Barista / Head Barista) -->
+                    <div id="cutiQuotaCards" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div class="rounded-2xl bg-white p-4 border border-slate-200/80">
                             <div class="text-[10px] font-bold uppercase text-slate-400">Kuota Tahunan</div>
                             <div class="text-xl font-extrabold text-slate-900 mt-0.5">12 Kali</div>
@@ -472,6 +485,22 @@
                         <div class="rounded-2xl bg-white p-4 border border-slate-200/80">
                             <div class="text-[10px] font-bold uppercase text-slate-400">Sisa Kuota</div>
                             <div id="cutiRemainCount" class="text-xl font-extrabold text-emerald-600 mt-0.5">12</div>
+                        </div>
+                    </div>
+
+                    <!-- Ringkasan Status (Khusus Admin / HR) -->
+                    <div id="cutiAdminStatusCards" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="rounded-2xl bg-white p-4 border border-slate-200/80">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">Pending</div>
+                            <div id="cutiStatusPendingCount" class="text-xl font-extrabold text-amber-600 mt-0.5">0</div>
+                        </div>
+                        <div class="rounded-2xl bg-white p-4 border border-slate-200/80">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">Approve</div>
+                            <div id="cutiStatusApproveCount" class="text-xl font-extrabold text-emerald-600 mt-0.5">0</div>
+                        </div>
+                        <div class="rounded-2xl bg-white p-4 border border-slate-200/80">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">Reject</div>
+                            <div id="cutiStatusRejectCount" class="text-xl font-extrabold text-rose-600 mt-0.5">0</div>
                         </div>
                     </div>
 
@@ -846,6 +875,7 @@
             cutiRequests: [],
             izinRequests: [],
             kasbonRequests: [],
+            notifications: [],
             payrollAdjustments: {}
         };
 
@@ -1035,6 +1065,7 @@
             document.getElementById('appShell').classList.remove('hidden');
             applySessionView();
             initGlobalFilterDropdowns();
+            updateNotifBadge();
             navigateSlice('dashboard');
             if (window.lucide) lucide.createIcons();
         }
@@ -1769,6 +1800,12 @@
         function renderCutiSlice() {
             const year = state.selectedYear;
             const list = state.cutiRequests.filter(x => matchesRequestFilters(x, 'startDate'));
+            const isAdmin = session.role === 'admin';
+
+            const quotaCards = document.getElementById('cutiQuotaCards');
+            const adminCards = document.getElementById('cutiAdminStatusCards');
+            if (quotaCards) quotaCards.classList.toggle('hidden', isAdmin);
+            if (adminCards) adminCards.classList.toggle('hidden', !isAdmin);
 
             const approved = list.filter(x => x.status === 'APPROVED' && String(x.startDate).startsWith(String(year))).reduce((s, x) => s + (x.days || 1), 0);
             const pending = list.filter(x => x.status === 'PENDING').reduce((s, x) => s + (x.days || 1), 0);
@@ -1778,6 +1815,16 @@
             document.getElementById('cutiPendingCount').textContent = pending;
             document.getElementById('cutiRemainCount').textContent = remain;
             document.getElementById('cutiFormBadge').textContent = `Sisa Kuota: ${remain} / 12`;
+
+            const pCount = list.filter(x => x.status === 'PENDING').length;
+            const aCount = list.filter(x => x.status === 'APPROVED').length;
+            const rCount = list.filter(x => x.status === 'REJECTED').length;
+            const pEl = document.getElementById('cutiStatusPendingCount');
+            const aEl = document.getElementById('cutiStatusApproveCount');
+            const rEl = document.getElementById('cutiStatusRejectCount');
+            if (pEl) pEl.textContent = pCount;
+            if (aEl) aEl.textContent = aCount;
+            if (rEl) rEl.textContent = rCount;
 
             if (session.role === 'barista') {
                 const bar = getCurrentLoggedBarista();
@@ -1864,6 +1911,7 @@
             });
             document.getElementById('cutiReasonInput').value = '';
             savePersistedState();
+            addNotification('admin', null, 'cuti', 'Pengajuan Cuti Baru', `${bar.name} (${branch.name}) mengajukan cuti ${startDate} s/d ${endDate}.`);
             renderCutiSlice();
             showToast('Pengajuan cuti berhasil dikirim.');
         }
@@ -1879,6 +1927,7 @@
                 d.setDate(d.getDate() + 1);
             }
             savePersistedState();
+            addNotification('barista', req.baristaId, 'cuti', 'Cuti Disetujui', `Pengajuan cuti Anda (${req.startDate} s/d ${req.endDate}) telah disetujui Admin/HR.`);
             renderCutiSlice();
             showToast('Pengajuan cuti disetujui & disinkronkan ke matriks.');
         }
@@ -1924,6 +1973,7 @@
             document.getElementById('izinReasonInput').value = '';
             document.getElementById('suratSakitPreview').classList.add('hidden');
             savePersistedState();
+            addNotification('admin', null, 'perizinan', `Pengajuan ${type === 'SK' ? 'Sakit' : 'Izin'} Baru`, `${bar.name} (${branch.name}) mengajukan ${type === 'SK' ? 'sakit' : 'izin'} ${startDate} s/d ${endDate}.`);
             renderPerizinanSlice();
             showToast('Pengajuan perizinan berhasil dikirim.');
         }
@@ -2004,6 +2054,7 @@
                 d.setDate(d.getDate() + 1);
             }
             savePersistedState();
+            addNotification('barista', req.baristaId, 'perizinan', `${req.type === 'SK' ? 'Sakit' : 'Izin'} Disetujui`, `Pengajuan ${req.type === 'SK' ? 'sakit' : 'izin'} Anda (${req.startDate} s/d ${req.endDate}) telah disetujui.`);
             renderPerizinanSlice();
             showToast('Pengajuan perizinan disetujui & disinkronkan ke matriks.');
         }
@@ -2332,6 +2383,7 @@
             document.getElementById('kasbonDeductInput').value = '';
             document.getElementById('kasbonReasonInput').value = '';
             savePersistedState();
+            addNotification('admin', null, 'kasbon', 'Pengajuan Kasbon Baru', `${bar.name} (${branch.name}) mengajukan kasbon sebesar ${formatIDR(amount)}.`);
             renderKasbonSlice();
             showToast('Pengajuan kasbon berhasil dikirim.');
         }
@@ -2408,9 +2460,101 @@
             prev.kasbon = (Number(prev.kasbon) || 0) + (Number(req.deduct) || Number(req.amount) || 0);
             state.payrollAdjustments[key] = prev;
             savePersistedState();
+            addNotification('barista', req.baristaId, 'kasbon', 'Kasbon Disetujui', `Pengajuan kasbon Anda sebesar ${formatIDR(req.amount)} telah disetujui.`);
             renderKasbonSlice();
             showToast('Kasbon disetujui & otomatis masuk ke potongan gaji bulan ini.');
         }
+
+        // ==================== NOTIFIKASI (IKON SURAT) ====================
+        function addNotification(targetRole, targetBaristaId, slice, title, message) {
+            if (!Array.isArray(state.notifications)) state.notifications = [];
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            const dateStr = now.toISOString().slice(0, 10);
+            state.notifications.unshift({
+                id: 'ntf-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                targetRole,
+                targetBaristaId,
+                slice,
+                title,
+                message,
+                dateStr,
+                timeStr,
+                read: false
+            });
+            savePersistedState();
+            updateNotifBadge();
+        }
+
+        function getSessionNotifications() {
+            const all = Array.isArray(state.notifications) ? state.notifications : [];
+            if (session.role === 'admin') {
+                return all.filter(n => n.targetRole === 'admin');
+            }
+            return all.filter(n => n.targetRole === 'barista' && n.targetBaristaId === session.baristaId);
+        }
+
+        function updateNotifBadge() {
+            const badge = document.getElementById('notifBadgeCount');
+            if (!badge) return;
+            const unread = getSessionNotifications().filter(n => !n.read).length;
+            badge.textContent = unread > 99 ? '99+' : String(unread);
+            badge.classList.toggle('hidden', unread === 0);
+        }
+
+        function toggleNotifPanel() {
+            const panel = document.getElementById('notifDropdownPanel');
+            if (!panel) return;
+            const willShow = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !willShow);
+            if (willShow) renderNotifList();
+        }
+
+        function renderNotifList() {
+            const listEl = document.getElementById('notifListContainer');
+            if (!listEl) return;
+            const items = getSessionNotifications();
+            if (!items.length) {
+                listEl.innerHTML = '<div class="p-6 text-center text-xs font-semibold text-slate-400">Belum ada notifikasi.</div>';
+                return;
+            }
+            listEl.innerHTML = items.map(n => `
+                <button type="button" onclick="openNotificationItem('${n.id}')" class="w-full text-left px-4 py-3 hover:bg-slate-50 transition ${n.read ? 'bg-white' : 'bg-sky-50/60'}">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-xs font-extrabold text-slate-900">${escapeHTML(n.title)}</span>
+                        ${!n.read ? '<span class="w-2 h-2 rounded-full bg-rose-500 mt-1 shrink-0"></span>' : ''}
+                    </div>
+                    <p class="text-[11px] font-medium text-slate-600 mt-0.5">${escapeHTML(n.message)}</p>
+                    <div class="text-[10px] font-semibold text-slate-400 mt-1">${n.dateStr} • ${n.timeStr}</div>
+                </button>
+            `).join('');
+        }
+
+        function openNotificationItem(id) {
+            const n = (state.notifications || []).find(x => x.id === id);
+            if (!n) return;
+            n.read = true;
+            savePersistedState();
+            updateNotifBadge();
+            document.getElementById('notifDropdownPanel').classList.add('hidden');
+            if (n.slice) navigateSlice(n.slice);
+        }
+
+        function markAllNotificationsRead() {
+            getSessionNotifications().forEach(n => { n.read = true; });
+            savePersistedState();
+            updateNotifBadge();
+            renderNotifList();
+        }
+
+        document.addEventListener('click', function (e) {
+            const panel = document.getElementById('notifDropdownPanel');
+            const btn = document.getElementById('notifMailBtn');
+            if (!panel || !btn || panel.classList.contains('hidden')) return;
+            if (!panel.contains(e.target) && !btn.contains(e.target)) {
+                panel.classList.add('hidden');
+            }
+        });
 
         // ==================== REJECT & PREVIEW MODAL ====================
         function openRejectModal(type, id) {
@@ -2429,15 +2573,24 @@
             const { type, id } = pendingRejectTarget;
             if (type === 'cuti') {
                 const req = state.cutiRequests.find(x => x.id === id);
-                if (req) { req.status = 'REJECTED'; req.rejectReason = reason; }
+                if (req) {
+                    req.status = 'REJECTED'; req.rejectReason = reason;
+                    addNotification('barista', req.baristaId, 'cuti', 'Cuti Ditolak', `Pengajuan cuti Anda (${req.startDate} s/d ${req.endDate}) ditolak. Alasan: ${reason}`);
+                }
                 renderCutiSlice();
             } else if (type === 'izin') {
                 const req = state.izinRequests.find(x => x.id === id);
-                if (req) { req.status = 'REJECTED'; req.rejectReason = reason; }
+                if (req) {
+                    req.status = 'REJECTED'; req.rejectReason = reason;
+                    addNotification('barista', req.baristaId, 'perizinan', `${req.type === 'SK' ? 'Sakit' : 'Izin'} Ditolak`, `Pengajuan ${req.type === 'SK' ? 'sakit' : 'izin'} Anda (${req.startDate} s/d ${req.endDate}) ditolak. Alasan: ${reason}`);
+                }
                 renderPerizinanSlice();
             } else if (type === 'kasbon') {
                 const req = state.kasbonRequests.find(x => x.id === id);
-                if (req) { req.status = 'REJECTED'; req.rejectReason = reason; }
+                if (req) {
+                    req.status = 'REJECTED'; req.rejectReason = reason;
+                    addNotification('barista', req.baristaId, 'kasbon', 'Kasbon Ditolak', `Pengajuan kasbon Anda sebesar ${formatIDR(req.amount)} ditolak. Alasan: ${reason}`);
+                }
                 renderKasbonSlice();
             }
             savePersistedState();
