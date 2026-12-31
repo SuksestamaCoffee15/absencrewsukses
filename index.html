@@ -1533,7 +1533,7 @@
 
             if (clockType === 'MASUK') {
                 if (shiftType === 'PS') {
-                    // Pulling Shot bebas jam masuk & pulang, tetap terhitung 1 Shift (S) + 1 Pulling Shot
+                    // Pulling Shot bebas jam masuk & pulang, otomatis terhitung 1 Shift (S) + 1 Pulling Shot
                     const keepStatus = (ex.status === 'F' || ex.status === 'E') ? ex.status : 'S';
                     setCellRecord(branchId, baristaId, now.getFullYear(), now.getMonth(), now.getDate(), keepStatus, (ex.pulling || 0) + 1);
                 } else {
@@ -1563,6 +1563,9 @@
                             shiftType = detectShiftCategoryFromTimes(lastInLog.timeStr, timeStr, barista.role);
                             setCellRecord(branchId, baristaId, now.getFullYear(), now.getMonth(), now.getDate(), shiftType, ex.pulling || 0);
                         }
+                    } else {
+                        // Jika langsung absen pulang tanpa log masuk hari ini, tetap pastikan status terisi
+                        setCellRecord(branchId, baristaId, now.getFullYear(), now.getMonth(), now.getDate(), shiftType, ex.pulling || 0);
                     }
                 }
             }
@@ -1580,11 +1583,8 @@
             // Pastikan rekap bulanan dan harian ikut terhitung otomatis
             if (document.getElementById('matrixTableBody')) renderMatrixSlice();
             if (document.getElementById('dailyCardsContainer')) renderDailySlice();
-            showToast(`Absen ${clockType === 'MASUK' ? 'Masuk' : 'Pulang'} (Shift ${shiftType}) berhasil dicatat!`);
-        }
-
-        function renderAbsenClockLog() {
-            const list = document.getElementById('absenClockLogList');
+            const labelShift = shiftType === 'PS' ? 'Shift (S) + Pulling Shot' : `Shift ${shiftType}`;
+            showToast(`Absen ${clockType === 'MASUK' ? 'Masuk' : 'Pulang'} (${labelShift}) berhasil dicatat!`);
             const logs = session.role === 'barista'
                 ? state.clockLogs.filter(l => l.baristaId === session.baristaId)
                 : state.clockLogs;
