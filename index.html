@@ -1056,12 +1056,12 @@
             const filterBar = document.getElementById('globalFilterBar');
             if (!filterBar) return;
             const isAdmin = session.role === 'admin';
-            const showForSlice = ['dashboard', 'cuti', 'perizinan', 'kasbon', 'gaji'].includes(state.activeSlice);
-            // Filter Data selalu tampil di menu Dashboard, Cuti, Perizinan, Kasbon, dan Gaji untuk semua peran
+            const showForSlice = ['dashboard', 'cuti', 'perizinan', 'kasbon', 'gaji', 'matriks', 'harian'].includes(state.activeSlice);
+            // Filter Data selalu tampil di menu Dashboard, Matriks Bulanan, Rekap Harian, Cuti, Perizinan, Kasbon, dan Gaji untuk semua peran
             filterBar.classList.toggle('hidden', !isAdmin && !showForSlice);
 
-            // Pada menu Cuti, Perizinan, Kasbon, dan Gaji cukup tampilkan filter Bulan dan Tahun saja (untuk Barista)
-            const monthYearOnly = ['cuti', 'perizinan', 'kasbon'].includes(state.activeSlice) || (state.activeSlice === 'gaji' && !isAdmin);
+            // Pada menu Cuti, Perizinan, Kasbon, serta Matriks/Harian/Gaji (untuk Barista) cukup tampilkan filter Bulan dan Tahun saja
+            const monthYearOnly = ['cuti', 'perizinan', 'kasbon'].includes(state.activeSlice) || (['gaji', 'matriks', 'harian'].includes(state.activeSlice) && !isAdmin);
             const roleWrap = document.getElementById('filterRoleWrap');
             const branchWrap = document.getElementById('filterBranchWrap');
             const filterGrid = document.getElementById('globalFilterGrid');
@@ -1181,6 +1181,15 @@
             state.filterRole = document.getElementById('filterRoleSelect').value;
             state.filterBranch = document.getElementById('filterBranchSelect').value;
             state.filterSearch = document.getElementById('filterSearchInput').value.trim().toLowerCase();
+
+            // Sinkronkan tanggal Rekap Harian ke bulan/tahun yang dipilih
+            const picker = document.getElementById('dailyDatePicker');
+            if (picker) {
+                const maxDay = getDaysInMonth(state.selectedYear, state.selectedMonth);
+                const curDay = picker.value ? Math.min(maxDay, parseInt(picker.value.split('-')[2], 10) || 1) : 1;
+                picker.value = `${state.selectedYear}-${String(state.selectedMonth + 1).padStart(2, '0')}-${String(curDay).padStart(2, '0')}`;
+            }
+
             renderActiveSlice();
         }
 
@@ -1568,6 +1577,9 @@
             resetCameraToIdle();
             savePersistedState();
             renderAbsenClockLog();
+            // Pastikan rekap bulanan dan harian ikut terhitung otomatis
+            if (document.getElementById('matrixTableBody')) renderMatrixSlice();
+            if (document.getElementById('dailyCardsContainer')) renderDailySlice();
             showToast(`Absen ${clockType === 'MASUK' ? 'Masuk' : 'Pulang'} (Shift ${shiftType}) berhasil dicatat!`);
         }
 
@@ -1628,6 +1640,10 @@
         }
 
         function openCellEditModal(branchId, baristaId, year, month, day) {
+            if (session.role !== 'admin') {
+                showToast('Hanya Admin / HR yang dapat mengubah data kehadiran.');
+                return;
+            }
             const branch = state.branches.find(b => b.id === branchId);
             const barista = branch ? branch.baristas.find(x => x.id === baristaId) : null;
             if (!barista) return;
@@ -1644,6 +1660,7 @@
             document.getElementById('cellEditModal').classList.remove('flex');
         }
         function saveCellEditModal() {
+            if (session.role !== 'admin') return;
             if (!activeCellEditContext) return;
             const { branchId, baristaId, year, month, day } = activeCellEditContext;
             const status = document.getElementById('cellEditStatus').value;
@@ -1658,9 +1675,16 @@
         // ==================== 5. REKAP HARIAN ====================
         function shiftDailyDate(delta) {
             const picker = document.getElementById('dailyDatePicker');
-            const d = picker.value ? new Date(picker.value) : new Date();
+            const d = picker.value ? new Date(picker.value) : new Date(state.selectedYear, state.selectedMonth, 1);
             d.setDate(d.getDate() + delta);
+            state.selectedYear = d.getFullYear();
+            state.selectedMonth = d.getMonth();
+            state.filterMonthUnset = false;
+            state.filterMonthAll = false;
+            state.filterYearUnset = false;
+            state.filterYearAll = false;
             picker.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            initGlobalFilterDropdowns();
             renderDailySlice();
         }
 
@@ -1668,18 +1692,24 @@
             const picker = document.getElementById('dailyDatePicker');
             if (!picker.value) {
                 const now = new Date();
-                picker.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                const useDay = (state.selectedYear === now.getFullYear() && state.selectedMonth === now.getMonth()) ? now.getDate() : 1;
+                picker.value = `${state.selectedYear}-${String(state.selectedMonth + 1).padStart(2, '0')}-${String(useDay).padStart(2, '0')}`;
             }
             const [y, m, d] = picker.value.split('-').map(Number);
+            const dateStr = picker.value;
             const entries = getFilteredEntries();
             document.getElementById('dailyCardsContainer').innerHTML = entries.map(({ branch, barista }) => {
                 const rec = getCellRecord(branch.id, barista.id, y, m - 1, d);
+                const dayLogs = state.clockLogs.filter(l => l.branchId === branch.id && l.baristaId === barista.id && l.dateStr === dateStr);
+                const inLog = dayLogs.find(l => l.type === 'MASUK');
+                const outLog = dayLogs.find(l => l.type === 'PULANG');
                 return `
                     <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 flex items-center justify-between gap-2">
                         <div>
                             <div class="text-xs font-extrabold text-slate-900">${escapeHTML(barista.name)}</div>
                             <div class="text-[11px] font-semibold text-slate-500">${escapeHTML(branch.abbr)} • ${escapeHTML(barista.role)}</div>
                             <div class="text-[11px] font-bold text-emerald-700 mt-1">Status: ${rec.status || 'Belum diisi'} • Pull: ${rec.pulling || 0}</div>
+                            ${(inLog || outLog) ? `<div class="text-[10px] font-semibold text-slate-500 mt-0.5">${inLog ? 'Masuk: ' + inLog.timeStr : ''}${inLog && outLog ? ' • ' : ''}${outLog ? 'Pulang: ' + outLog.timeStr : ''}</div>` : ''}
                         </div>
                         ${session.role === 'admin' ? `<button type="button" onclick="openCellEditModal('${branch.id}','${barista.id}',${y},${m - 1},${d})" class="rounded-xl bg-[#09111e] px-3 py-1.5 text-[11px] font-bold text-white">Ubah</button>` : ''}
                     </div>
