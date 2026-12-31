@@ -336,7 +336,7 @@
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Barista</label>
-                                    <select id="absenBaristaSelect" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"></select>
+                                    <select id="absenBaristaSelect" onchange="renderAbsenClockLog()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"></select>
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Jenis Shift</label>
@@ -967,7 +967,9 @@
         function initLoginScreen() {
             const bSel = document.getElementById('loginBranchSelect');
             if (bSel) {
-                bSel.innerHTML = state.branches.map(b => `<option value="${b.id}">${escapeHTML(b.abbr)} — ${escapeHTML(b.name)}</option>`).join('');
+                bSel.innerHTML = '<option value="">-- Pilih Cabang --</option>' +
+                    state.branches.map(b => `<option value="${b.id}">${escapeHTML(b.abbr)} — ${escapeHTML(b.name)}</option>`).join('');
+                bSel.value = '';
                 populateLoginBaristaSelect();
             }
         }
@@ -976,8 +978,15 @@
             const bId = document.getElementById('loginBranchSelect').value;
             const branch = state.branches.find(b => b.id === bId);
             const sel = document.getElementById('loginBaristaSelect');
-            if (!branch || !sel) return;
-            sel.innerHTML = branch.baristas.map(x => `<option value="${x.id}">${escapeHTML(x.name)} (${escapeHTML(x.role)})</option>`).join('');
+            if (!sel) return;
+            if (!branch) {
+                sel.innerHTML = '<option value="">-- Pilih Nama Barista --</option>';
+                sel.value = '';
+                return;
+            }
+            sel.innerHTML = '<option value="">-- Pilih Nama Barista --</option>' +
+                branch.baristas.map(x => `<option value="${x.id}">${escapeHTML(x.name)} (${escapeHTML(x.role)})</option>`).join('');
+            sel.value = '';
         }
 
         function switchLoginTab(tab) {
@@ -1244,15 +1253,21 @@
             const chartData = [];
             state.branches.forEach(b => {
                 if (session.role === 'barista' && b.id !== session.branchId) return;
+                if (session.role === 'admin' && state.filterBranch !== 'UNSET' && state.filterBranch !== 'ALL' && b.id !== state.filterBranch) return;
                 let sCnt = 0, fCnt = 0, eCnt = 0, plCnt = 0;
                 b.baristas.forEach(bar => {
+                    if (session.role === 'barista' && bar.id !== session.baristaId) return;
+                    if (session.role === 'admin' && state.filterRole !== 'UNSET' && state.filterRole !== 'ALL' && bar.role !== state.filterRole) return;
                     const st = computeMonthlyStats(b.id, bar.id, state.selectedYear, state.selectedMonth);
                     sCnt += st.S;
                     fCnt += st.F;
                     eCnt += st.E;
                     plCnt += st.pulling;
                 });
-                chartData.push({ abbr: b.abbr, name: b.name, S: sCnt, F: fCnt, E: eCnt, pulling: plCnt });
+                const labelAbbr = session.role === 'barista'
+                    ? (getCurrentLoggedBarista()?.name || b.abbr)
+                    : b.abbr;
+                chartData.push({ abbr: labelAbbr, name: session.role === 'barista' ? `${labelAbbr} (${b.name})` : b.name, S: sCnt, F: fCnt, E: eCnt, pulling: plCnt });
             });
 
             const chartEl = document.getElementById('dashboardAttendanceChart');
@@ -1286,7 +1301,7 @@
 
                 chartEl.innerHTML = `
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                        <span class="text-xs font-extrabold text-slate-800">Grafik Shift, Full, Event &amp; Pulling Shot per Cabang</span>
+                        <span class="text-xs font-extrabold text-slate-800">${session.role === 'barista' ? 'Grafik Shift, Full, Event &amp; Pulling Shot Saya' : 'Grafik Shift, Full, Event &amp; Pulling Shot per Cabang'}</span>
                         <div class="flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-600">
                             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Shift</span>
                             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span>Full</span>
@@ -1585,9 +1600,18 @@
             if (document.getElementById('dailyCardsContainer')) renderDailySlice();
             const labelShift = shiftType === 'PS' ? 'Shift (S) + Pulling Shot' : `Shift ${shiftType}`;
             showToast(`Absen ${clockType === 'MASUK' ? 'Masuk' : 'Pulang'} (${labelShift}) berhasil dicatat!`);
-            const logs = session.role === 'barista'
-                ? state.clockLogs.filter(l => l.baristaId === session.baristaId)
-                : state.clockLogs;
+        }
+
+        function renderAbsenClockLog() {
+            const list = document.getElementById('absenClockLogList');
+            if (!list) return;
+            const selectedBaristaId = document.getElementById('absenBaristaSelect')?.value;
+            let logs = state.clockLogs || [];
+            if (session.role === 'barista') {
+                logs = logs.filter(l => l.baristaId === session.baristaId);
+            } else if (selectedBaristaId) {
+                logs = logs.filter(l => l.baristaId === selectedBaristaId);
+            }
             if (!logs.length) {
                 list.innerHTML = '<div class="rounded-2xl bg-slate-50 p-6 text-center text-xs font-semibold text-slate-400">Belum ada riwayat absen foto.</div>';
                 return;
